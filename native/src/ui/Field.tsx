@@ -67,7 +67,7 @@ export function CheckLine({ label, value, onChange, disabled }: { label: string;
 const s = StyleSheet.create({
   input: { borderWidth: 1, borderColor: '#d1d1d6', borderRadius: 10, paddingVertical: 11, paddingHorizontal: 12, backgroundColor: '#fff', fontSize: 16, fontFamily: fw[400], color: colors.fg },
   opt: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.surface2 },
-  seg: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: 10, padding: 2, gap: 2, flexWrap: 'wrap' },
+  seg: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: 10, padding: 2, gap: 2, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
   segBtn: { height: 34, paddingHorizontal: 14, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },

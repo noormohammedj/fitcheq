@@ -17,7 +17,7 @@ export function StaffPage({ title, sub, actions, above, children }: { title: str
           <T size={26} weight={700} style={{ letterSpacing: -0.5 }} >{title}</T>
           {sub ? (typeof sub === 'string' ? <T muted style={{ marginTop: 4 }}>{sub}</T> : <View style={{ marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>{sub}</View>) : null}
         </View>
-        {actions ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{actions}</View> : null}
+        {actions ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' }}>{actions}</View> : null}
       </View>
       {children}
     </ScrollView>
