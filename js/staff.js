@@ -52,7 +52,7 @@
     ['templates', 'Diet templates', 'diet'], ['workouts', 'Workouts', 'workout'], ['events', 'Events', 'calendar'], ['messages', 'Messages', 'bell']];
   function shell(inner) {
     const nav = isAdmin ? NAV_A : NAV_T;
-    root.innerHTML = '<aside class="snav"><div class="brand">fitcheq<span>.</span></div><div class="who">' + esc(ME.gym.name) + '<br><span>' + esc(ME.profile.full_name) + ' · ' + (isAdmin ? 'Owner' : 'Trainer') + '</span></div>' +
+    root.innerHTML = '<aside class="snav"><button class="brand" type="button" data-view="' + nav[0][0] + '" aria-label="Home">fitcheq<span>.</span></button><div class="who">' + esc(ME.gym.name) + '<br><span>' + esc(ME.profile.full_name) + ' · ' + (isAdmin ? 'Owner' : 'Trainer') + '</span></div>' +
       nav.map((n) => '<button class="nav' + (view === n[0] ? ' on' : '') + '" data-view="' + n[0] + '">' + ic(n[2]) + '<span>' + n[1] + '</span></button>').join('') +
       '<div class="navfoot"><button class="nav" data-act="pw">' + ic('settings') + '<span>Password</span></button><button class="nav" data-act="out">' + ic('back') + '<span>Sign out</span></button></div></aside><main class="smain">' + inner + '</main>';
   }
