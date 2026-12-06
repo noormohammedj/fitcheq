@@ -1,7 +1,7 @@
 // The staff app's frame (the .staff grid in style.css): a left sidebar on wide screens, and on phones a strip across the top
 // that scrolls sideways with the logo pinned on the left.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { breakpoints, colors, fw } from '@/theme/tokens';
@@ -42,6 +42,18 @@ export function StaffShell({ children }: { children: ReactNode }) {
   const wide = width > breakpoints.wide;
   const nav = navFor(isAdmin), home = homeFor(isAdmin);
   const go = (name: string) => router.navigate(('/' + name) as never);
+
+  // Android's back button: a member's page goes back to Members, any other page goes back Home, and on Home it leaves the app.
+  // (The menu pages are not stacked on top of each other, so the system's own back would otherwise leave the app from any page.)
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (pathname === home) return false;
+      router.navigate((pathname.startsWith('/members/') ? '/members' : home) as never);
+      return true;
+    });
+    return () => sub.remove();
+  }, [pathname, home, router]);
 
   // on phones keep the open menu item in view, as the web app does (also when it is measured: a fresh page load scrolls to it)
   const strip = useRef<ScrollViewInstance>(null), xs = useRef<Record<string, number>>({});

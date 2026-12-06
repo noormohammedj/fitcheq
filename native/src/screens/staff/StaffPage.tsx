@@ -10,7 +10,7 @@ import { useToast } from '@/ui/Toast';
 export function StaffPage({ title, sub, actions, above, children }: { title: string; sub?: ReactNode; actions?: ReactNode; above?: ReactNode; children?: ReactNode }) {
   const wide = useWindowDimensions().width > breakpoints.wide;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={wide ? { paddingTop: 26, paddingHorizontal: 30, paddingBottom: 48 } : { paddingTop: 18, paddingHorizontal: 16, paddingBottom: 40 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={wide ? { paddingTop: 26, paddingHorizontal: 30, paddingBottom: 48 } : { paddingTop: 18, paddingHorizontal: 16, paddingBottom: 40 }}>
       {above}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, marginBottom: 18, flexWrap: 'wrap' }}>
         <View style={{ flexShrink: 1 }}>

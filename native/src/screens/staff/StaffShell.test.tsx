@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Dimensions, Text } from 'react-native';
+import { BackHandler, Dimensions, Platform, Text } from 'react-native';
 import type { PreviewRole } from '@/lib/mockClient';
 import { setClient } from '@/lib/supabase';
 import { SessionProvider, useSession } from '@/session/Session';
@@ -110,5 +110,52 @@ describe('phones', () => {
     expect(screen.queryByText('Priya Raman · Trainer')).toBeNull();
     await act(async () => { size(901); });
     await waitFor(() => expect(screen.getByText('Priya Raman · Trainer')).toBeTruthy());
+  });
+});
+
+// Android's back button. The BackHandler mock keeps the listeners in order; the one registered last answers first.
+describe('Android back button', () => {
+  let press: () => boolean;
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, fn) => { press = fn as () => boolean; return { remove: jest.fn() }; });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test('on the trainer’s home page it is left alone, so the system leaves the app', async () => {
+    mockPath = '/daily';
+    await mount('trainer', 390);
+    expect(press()).toBe(false); expect(mockNavigate).not.toHaveBeenCalled();
+  });
+  test('on the owner’s home page it is left alone too', async () => {
+    mockPath = '/overview';
+    await mount('owner', 390);
+    expect(press()).toBe(false); expect(mockNavigate).not.toHaveBeenCalled();
+  });
+  test('on another page a trainer goes back to Today and the app stays open', async () => {
+    mockPath = '/templates';
+    await mount('trainer', 390);
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/daily');
+  });
+  test('on another page the owner goes back to Business', async () => {
+    mockPath = '/fees';
+    await mount('owner', 390);
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/overview');
+  });
+  test('on a member’s page it goes back to the member list', async () => {
+    mockPath = '/members/abc';
+    await mount('owner', 390);
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/members');
+  });
+  test('the member list itself goes Home', async () => {
+    mockPath = '/members';
+    await mount('trainer', 390);
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/daily');
+  });
+  test('nothing is registered on iOS or the web', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    (BackHandler.addEventListener as jest.Mock).mockClear();
+    await mount('trainer', 390);
+    expect(BackHandler.addEventListener).not.toHaveBeenCalled();
   });
 });
