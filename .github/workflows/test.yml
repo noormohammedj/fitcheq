@@ -1,0 +1,52 @@
+# Runs the automated tests on every pull request and every push to main.
+# Nothing here touches the live Supabase project: the tests use an in-memory database and the app's sample-data preview.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# a newer push to the same branch replaces the run that is still going
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # logic (js/core.js), database rules and the admin Edge Function: no browser needed
+  unit:
+    name: Logic, database and function tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24          # the function tests rely on Node running .ts files directly
+          cache: npm
+      - run: npm ci
+      - run: npm run test:logic
+      - run: npm run test:db
+      - run: npm run test:function
+
+  # click-through tests for owner, trainer and member in headless Chrome
+  screens:
+    name: Screen tests (owner, trainer, member)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: "1"                        # tests/run-e2e.mjs adds --no-sandbox when CI is set
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Show the browser that will be used
+        run: google-chrome --version
+      - run: npm run test:e2e

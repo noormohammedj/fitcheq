@@ -24,9 +24,13 @@ The Inraa Solution website embeds the demo member app from `demo/`, so keep `dem
 - **Member:** this week and this month summaries; their own meals and workouts; tick had or skip; mark workout done or skipped; current, ideal and target weight; height; gym hours (open now) and fee plans.
 
 ## Tests
-- `npm run test:db`: every permission on an in-memory Postgres (67 checks, run twice around a rollback).
-- `tests/preview-e2e.js`: click-through tests for owner, trainer and member in preview mode (see the file header).
-- `node scripts/live-check.mjs`: checks the deployed admin function and the app's data calls on the live project as the trial logins, using an admin-issued sign-in link (no passwords). Cleans up after itself.
+`npm test` runs everything below (about a minute). GitHub Actions (`.github/workflows/test.yml`) runs the same on every pull request and push to `main`. None of it touches the live Supabase project.
+- `npm run test:logic`: unit tests for the shared logic in `js/core.js` (goal and ETA maths, ideal weight and BMI, opening hours, fee status, consistency, sign-in) with a fixed clock.
+- `npm run test:db`: every permission on an in-memory Postgres (154 checks, run twice around a rollback). Checks marked `CURRENT BEHAVIOR` pin known gaps in the rules; flip them when a rule is tightened.
+- `npm run test:function`: the `fitcheq-admin-users` Edge Function against a fake Supabase client and an in-memory database.
+- `npm run test:e2e`: click-through tests for owner, trainer and member in headless Chrome (sample-data preview). Options: role names, `--today=YYYY-MM-DD`, `--verbose`; `CHROME=/path` picks the browser. The checks live in `tests/preview-e2e.js` and can also be run by hand in the browser console (see its header).
+- Tests marked `todo` are known bugs that are written down but do not fail the run.
+- `node scripts/live-check.mjs`: checks the deployed admin function and the app's data calls on the live project as the trial logins, using an admin-issued sign-in link (no passwords). Cleans up after itself. Run by hand, not in CI.
 - `node scripts/upgrade-v2.mjs`: one-off data step after the v2 migration (hours, fee plans, member meals). Safe to re-run.
 
 ## Run locally
