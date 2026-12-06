@@ -1,6 +1,6 @@
 // Building blocks the staff screens share: stat tiles, panels with list rows, the follow-up score bar, the 7/14/30-day switch,
 // and a table that becomes a stack of cards on phones. Styles follow .kpis, .panel, .li, .sbar, .table and .cards-sm in style.css.
-import type { ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { breakpoints, colors } from '@/theme/tokens';
 import { scoreTone } from '@/lib/perf';
@@ -107,33 +107,20 @@ export function WindowSwitch({ days, onChange }: { days: number; onChange: (d: n
 }
 
 // ---------- table ----------
-export interface Col<R> { head: string; label?: string; width?: number; flex?: number; right?: boolean; render: (r: R) => ReactNode }
+export interface Col<R> { head: string; label?: string; width?: number; flex?: number; right?: boolean; bare?: boolean; render: (r: R) => ReactNode }   // bare: no header and no "Label:" on phones, but kept (a row's own button)
 // A real table with a header row on wide screens. On phones each row is a card: the first column as the title, the others as "Label: value"
 // (the cards-sm rules), and the chevron column is dropped.
 export function DataTable<R>({ cols, rows, rowKey, onRow, off, empty }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; onRow?: (r: R) => void; off?: (r: R) => boolean; empty?: string }) {
   const asTable = useWindowDimensions().width > breakpoints.table;
   if (!rows.length && empty) return <View style={[s.table, { padding: 0 }]}><View style={s.empty}><T muted center>{empty}</T></View></View>;
   if (!asTable) {
-    const [first, ...rest] = cols.filter((c) => c.head !== '');
-    return (
-      <View>
-        {rows.map((r) => (
-          <Pressable key={rowKey(r)} accessibilityRole={onRow ? 'button' : undefined} onPress={onRow ? () => onRow(r) : undefined} style={[s.card, off?.(r) && { opacity: 0.5 }]}>
-            <View>{first.render(r)}</View>
-            {rest.map((c) => (
-              <View key={c.head} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-                <T size={13.5} muted>{(c.label ?? c.head) + ': '}</T>{c.render(r)}
-              </View>
-            ))}
-          </Pressable>
-        ))}
-      </View>
-    );
+    const [first, ...rest] = cols.filter((c) => c.head !== '' || c.bare);
+    return <View>{rows.map((r) => <PhoneCard key={rowKey(r)} r={r} first={first} rest={rest} onRow={onRow} off={off?.(r)} />)}</View>;
   }
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.table} contentContainerStyle={{ flexGrow: 1 }}>
     <View style={{ flexGrow: 1, minWidth: cols.length * 110 }}>
-      <View style={s.tr}>{cols.map((c, i) => <View key={i} style={[s.cell, s.thCell, c.width ? { width: c.width } : { flex: c.flex ?? 1 }, c.right && { alignItems: 'flex-end' }]}><T size={12} weight={600} muted>{c.head}</T></View>)}</View>
+      <View style={[s.tr, { alignItems: 'stretch' }]}>{cols.map((c, i) => <View key={i} style={[s.cell, s.thCell, c.width ? { width: c.width } : { flex: c.flex ?? 1 }, c.right && { alignItems: 'flex-end' }]}><T size={12} weight={600} muted>{c.head}</T></View>)}</View>
       {rows.map((r) => (
         <Pressable key={rowKey(r)} accessibilityRole={onRow ? 'button' : undefined} onPress={onRow ? () => onRow(r) : undefined} style={[s.tr, s.trLine, off?.(r) && { opacity: 0.5 }]}>
           {cols.map((c, i) => <View key={i} style={[s.cell, c.width ? { width: c.width } : { flex: c.flex ?? 1 }, c.right && { alignItems: 'flex-end' }]}>{c.render(r)}</View>)}
@@ -141,6 +128,41 @@ export function DataTable<R>({ cols, rows, rowKey, onRow, off, empty }: { cols: 
       ))}
     </View>
     </ScrollView>
+  );
+}
+// A grid that fits as many columns of at least `min` width as the space allows and shares the width equally, like
+// `grid-template-columns: repeat(auto-fill, minmax(min, 1fr))` (the .cards rule). Empty columns stay empty.
+export function AutoGrid({ children, min = 250, gap = 12 }: { children: ReactNode; min?: number; gap?: number }) {
+  const [w, setW] = useState(0);
+  const cols = w ? Math.max(1, Math.floor((w + gap) / (min + gap))) : 1;
+  const cw = w ? (w - gap * (cols - 1)) / cols : undefined;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+      {Children.toArray(children).map((c, i) => <View key={i} style={{ width: cw ?? '100%' }}>{c}</View>)}
+    </View>
+  );
+}
+// One row of a table on a phone: the first column as the title, then the other columns as "Label: value" in two columns (the
+// .cards-sm grid is `1fr auto`: the right column is as wide as its widest value, and its values line up on the left edge).
+function PhoneCard<R>({ r, first, rest, onRow, off }: { r: R; first: Col<R>; rest: Col<R>[]; onRow?: (r: R) => void; off?: boolean }) {
+  const [rw, setRw] = useState(0);
+  const pairs: [Col<R>, Col<R> | undefined][] = [];
+  for (let i = 0; i < rest.length; i += 2) pairs.push([rest[i], rest[i + 1]]);
+  const cell = (c: Col<R>, wrap: boolean) => (
+    <View style={{ flexDirection: 'row', flexWrap: wrap ? 'wrap' : 'nowrap', alignItems: 'center' }}>
+      {c.bare ? null : <T size={13.5} muted>{(c.label ?? c.head) + ': '}</T>}{c.render(r)}
+    </View>
+  );
+  return (
+    <Pressable accessibilityRole={onRow ? 'button' : undefined} onPress={onRow ? () => onRow(r) : undefined} style={[s.card, off && { opacity: 0.5 }]}>
+      <View>{first.render(r)}</View>
+      {pairs.map(([a, b]) => (
+        <View key={a.head || 'bare'} style={{ flexDirection: 'row', alignItems: 'center', columnGap: 10 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>{cell(a, true)}</View>
+          {b ? <View style={rw ? { width: rw } : undefined} onLayout={(e) => { const w = e.nativeEvent.layout.width; setRw((v) => (w > v ? w : v)); }}>{cell(b, false)}</View> : null}
+        </View>
+      ))}
+    </Pressable>
   );
 }
 export const Chevron = () => <Icon name="chev" size={16} color={colors.faint} />;
