@@ -43,7 +43,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
   const nav = navFor(isAdmin), home = homeFor(isAdmin);
   const go = (name: string) => router.navigate(('/' + name) as never);
 
-  // on phones keep the open menu item in view, as the web app does
+  // on phones keep the open menu item in view, as the web app does (also when it is measured: a fresh page load scrolls to it)
   const strip = useRef<ScrollViewInstance>(null), xs = useRef<Record<string, number>>({});
   useEffect(() => {
     const on = nav.find((n) => isOn(pathname, n[0]));
@@ -73,7 +73,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
           <Brand size={18} onPress={() => router.navigate(home as never)} />
           <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 4, paddingRight: 10 }}>
             {nav.map((n) => (
-              <View key={n[0]} onLayout={(e) => { xs.current[n[0]] = e.nativeEvent.layout.x; }}>
+              <View key={n[0]} onLayout={(e) => { const x = e.nativeEvent.layout.x; xs.current[n[0]] = x; if (isOn(pathname, n[0])) strip.current?.scrollTo({ x: Math.max(0, x - width / 3), animated: false }); }}>
                 <NavButton item={n} wide={false} on={isOn(pathname, n[0])} onPress={() => go(n[0])} />
               </View>
             ))}
