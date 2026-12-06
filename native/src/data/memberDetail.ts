@@ -31,3 +31,19 @@ export async function sendPaymentNotice(gymId: string, memberId: string, by: str
 export const setLoginActive = (userId: string, active: boolean) => adminCall({ action: 'set_active', user_id: userId, active });
 export const resetPassword = (userId: string, password: string) => adminCall({ action: 'reset_password', user_id: userId, password });
 export const removeUser = (userId: string) => adminCall({ action: 'remove_user', user_id: userId });
+
+// ---------- add, edit and body details ----------
+export interface MemberDetailsInput {
+  trainer_id: string | null; diet_type: 'veg' | 'nonveg'; goal: 'lose' | 'gain' | 'fit'; height_cm: number | null; start_weight: number | null; target_weight: number | null;
+  fee_plan_id: string | null; plan_name: string | null; fee_paise: number | null; paid_until: string | null;
+}
+export async function saveMemberEdits(userId: string, details: MemberDetailsInput, rename?: { full_name: string; phone: string }) {
+  if (rename) await adminCall({ action: 'update_user', user_id: userId, full_name: rename.full_name, phone: rename.phone });
+  await q(getClient().from('fq_members').update(details).eq('profile_id', userId));
+}
+export async function createMember(input: { full_name: string; phone: string; password: string; details: MemberDetailsInput; fee: string }): Promise<string> {
+  const r = await adminCall<{ id: string }>({ action: 'create_user', role: 'member', full_name: input.full_name, phone: input.phone, password: input.password, member: { ...input.details, fee_rupees: input.fee } });
+  return r.id;
+}
+export interface BodyInput { height_cm: number | null; goal: 'lose' | 'gain' | 'fit'; start_weight: number | null; target_weight: number | null; ideal_weight: number | null; diet_type: 'veg' | 'nonveg' }
+export const saveBody = (userId: string, b: BodyInput) => q(getClient().from('fq_members').update(b).eq('profile_id', userId));

@@ -5,7 +5,6 @@ import * as Clipboard from 'expo-clipboard';
 import { first } from '@/data/staff';
 import { CONFIG } from '@/config';
 import { phone10, waLink } from '@/lib/format';
-import { useStaff } from '@/screens/staff/StaffContext';
 import { Sheet } from '@/ui/Sheet';
 import { Button, T } from '@/ui/primitives';
 import { CredBox } from '@/ui/staff';
@@ -13,10 +12,9 @@ import { CredBox } from '@/ui/staff';
 export const loginMessage = (name: string, phone: string, pass: string, gym: string, link: string) =>
   'Hi ' + first(name) + ', your ' + gym + ' app login is ready.\nOpen: ' + link + '\nMobile: ' + phone10(phone) + '\nPassword: ' + pass + '\nPlease change the password after signing in.';
 
-export function CredentialsSheet({ name, phone, pass, onClose }: { name: string; phone: string; pass: string; onClose: () => void }) {
-  const { me } = useStaff();
+export function CredentialsSheet({ name, phone, pass, gym, onClose }: { name: string; phone: string; pass: string; gym: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
-  const msg = loginMessage(name, phone, pass, me.gym.name, CONFIG.appUrl);
+  const msg = loginMessage(name, phone, pass, gym, CONFIG.appUrl);
   // if copying isn't allowed the text is still selectable, so it can be copied by hand
   const copy = async () => { try { await Clipboard.setStringAsync(msg); setCopied(true); } catch { /* leave the label as it is */ } };
   return (
