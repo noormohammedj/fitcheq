@@ -1,5 +1,5 @@
 // Staff "Members": everyone the person works with, searchable, with how recently each came and (for the owner) their membership.
-// Ported from vMembers() in js/staff.js. Opening a member, adding one and the rest of the member page follow in later steps.
+// Ported from vMembers() in js/staff.js.
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -9,6 +9,7 @@ import { paidState } from '@/lib/consistency';
 import { idealOf } from '@/lib/body';
 import { kg } from '@/lib/format';
 import { Field } from '@/ui/Field';
+import { MemberSheet } from '@/sheets/MemberSheet';
 import { Button, Pill, T } from '@/ui/primitives';
 import { Chevron, DataTable, type Col } from '@/ui/staff';
 import { Loaded, StaffPage } from './StaffPage';
@@ -18,7 +19,7 @@ export default function MembersScreen() {
   const { isAdmin, filter, toggleFilter, myList } = useStaff();
   const router = useRouter();
   const people = usePeople(true), activity = useActivity(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(''), [adding, setAdding] = useState(false);
 
   return (
     <Loaded title="Members" queries={[people, activity]}>
@@ -38,10 +39,11 @@ export default function MembersScreen() {
         ];
         return (
           <StaffPage title="Members" sub={list.length + ' members' + (!isAdmin ? (filter === 'all' ? ' in the gym' : ' assigned to you') : '')}
-            actions={isAdmin ? undefined : <Button label={filter === 'all' ? 'Show my clients' : 'Show all members'} onPress={toggleFilter} />}>
+            actions={isAdmin ? <Button kind="dark" icon="plus" label="Add member" onPress={() => setAdding(true)} /> : <Button label={filter === 'all' ? 'Show my clients' : 'Show all members'} onPress={toggleFilter} />}>
             <Field label="Search members" hideLabel value={search} onChangeText={setSearch} placeholder="Search by name or phone" style={{ marginBottom: 12, maxWidth: 360 }} />
             {/* a search that hides everyone leaves the headings, as in the web app */}
             <DataTable cols={cols} rows={shown} rowKey={(m) => m.profile_id} off={(m) => !m.p.active} onRow={(m) => router.navigate(('/members/' + m.profile_id) as never)} empty={list.length ? undefined : 'No members yet.'} />
+            {adding ? <MemberSheet people={P} onClose={() => setAdding(false)} onCreated={(id) => router.navigate(('/members/' + id) as never)} /> : null}
           </StaffPage>
         );
       }}

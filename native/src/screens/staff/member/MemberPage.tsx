@@ -1,5 +1,5 @@
 // One member's page in the staff app: who they are, the three tabs, and the pop-ups behind the buttons. Ported from vMember() in js/staff.js.
-// The "Diet and workouts" tab, "Body and goal" and "Edit" follow in the next steps.
+// The "Diet and workouts" tab follows in the next step.
 import { useState } from 'react';
 import { Pressable, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -8,7 +8,8 @@ import { setLoginActive } from '@/data/memberDetail';
 import type { MemberDetail, People } from '@/data/types';
 import { consistency } from '@/lib/consistency';
 import { key, today } from '@/lib/dates';
-import { CredentialsSheet } from '@/sheets/CredentialsSheet';
+import { BodySheet } from '@/sheets/BodySheet';
+import { MemberSheet } from '@/sheets/MemberSheet';
 import { MissedSheet } from '@/sheets/MissedSheet';
 import { PaymentReminderSheet } from '@/sheets/PaymentReminderSheet';
 import { PaySheet } from '@/sheets/PaySheet';
@@ -26,11 +27,11 @@ import { MembershipTab } from './MembershipTab';
 import { ProgressTab } from './ProgressTab';
 
 type Tab = 'plan' | 'progress' | 'membership';
-type Open = null | 'weigh' | 'pay' | 'remind' | 'reset' | 'remove' | 'missed' | { creds: { name: string; phone: string; pass: string } };
+type Open = null | 'weigh' | 'pay' | 'remind' | 'reset' | 'remove' | 'missed' | 'body' | 'edit';
 const GOAL = { lose: 'Lose weight', gain: 'Gain', fit: 'Stay fit' } as const;
 
 export default function MemberPage({ id }: { id: string }) {
-  const { isAdmin } = useStaff();
+  const { isAdmin, showCredentials } = useStaff();
   const router = useRouter();
   const detail = useMemberDetail(id), activity = useActivity();
   const { toast, fail } = useToast(), refresh = useRefresh();
@@ -65,7 +66,13 @@ export default function MemberPage({ id }: { id: string }) {
                 <Icon name="back" size={18} color={colors.muted} /><T weight={600} muted>All members</T>
               </Pressable>
             )}
-            actions={<Button icon="wa" label="WhatsApp reminder" onPress={() => { if (!activity.data) void activity.refetch(); setOpen('missed'); }} />}>
+            actions={(
+              <>
+                <Button icon="wa" label="WhatsApp reminder" onPress={() => { if (!activity.data) void activity.refetch(); setOpen('missed'); }} />
+                <Button label="Body and goal" onPress={() => setOpen('body')} />
+                {isAdmin ? <Button label="Edit" onPress={() => setOpen('edit')} /> : null}
+              </>
+            )}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 4, marginBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.line }}>
               {tabs.map(([k, l]) => (
                 <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: showing === k }} accessibilityLabel={l} onPress={() => setTab(k)}
@@ -82,9 +89,10 @@ export default function MemberPage({ id }: { id: string }) {
             {open === 'pay' ? <PaySheet member={m} people={P} onClose={close} /> : null}
             {open === 'remind' ? <PaymentReminderSheet member={m} onClose={close} /> : null}
             {open === 'missed' && activity.data ? <MissedSheet member={m} people={P} activity={activity.data} onClose={close} /> : null}
-            {open === 'reset' ? <ResetPasswordSheet userId={m.profile_id} name={m.p.full_name} onClose={close} onDone={(pass) => setOpen({ creds: { name: m.p.full_name, phone: P.byId[m.profile_id]?.phone ?? m.p.phone, pass } })} /> : null}
+            {open === 'reset' ? <ResetPasswordSheet userId={m.profile_id} name={m.p.full_name} onClose={close} onDone={(pass) => showCredentials({ name: m.p.full_name, phone: P.byId[m.profile_id]?.phone ?? m.p.phone, pass })} /> : null}
+            {open === 'body' ? <BodySheet member={m} onClose={close} /> : null}
+            {open === 'edit' ? <MemberSheet member={m} people={P} onClose={close} onRemove={() => setOpen('remove')} /> : null}
             {open === 'remove' ? <RemoveSheet person={m.p} people={P} onClose={close} onRemoved={() => { void refresh(); router.navigate('/members' as never); }} /> : null}
-            {open && typeof open === 'object' ? <CredentialsSheet {...open.creds} onClose={close} /> : null}
           </StaffPage>
         );
       }}

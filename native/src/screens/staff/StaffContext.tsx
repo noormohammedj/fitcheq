@@ -5,10 +5,14 @@ import { loadActivity, loadPeople, loadPerf, loadWorkouts } from '@/data/staff';
 import { loadMemberDetail } from '@/data/memberDetail';
 import type { Me, People, Activity, WorkoutTemplate, Person, MemberDetail } from '@/data/types';
 import type { PerfData } from '@/lib/perf';
+import { CredentialsSheet } from '@/sheets/CredentialsSheet';
 import { useSession } from '@/session/Session';
 
+export interface Creds { name: string; phone: string; pass: string }
 interface Api {
   me: Me; isAdmin: boolean;
+  // show the "Login created" sheet (a new login or a reset password); it stays open while the app moves on to another page
+  showCredentials: (c: Creds) => void;
   filter: 'mine' | 'all'; toggleFilter: () => void;
   // the members this person works with: everyone for the owner or when "all" is chosen, otherwise their own clients
   myList: (P: People) => Person[];
@@ -20,15 +24,16 @@ export function StaffProvider({ children }: { children: ReactNode }) {
   const { me } = useSession();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<'mine' | 'all'>('mine');
+  const [creds, setCreds] = useState<Creds | null>(null);
   const isAdmin = me?.profile.role === 'admin';
   // the workout library is wanted by several screens; start loading it straight away
   useEffect(() => { if (me) void qc.prefetchQuery({ queryKey: ['workouts'], queryFn: loadWorkouts }); }, [me, qc]);
   const api = useMemo<Api | null>(() => (me ? {
-    me, isAdmin, filter, toggleFilter: () => setFilter((f) => (f === 'all' ? 'mine' : 'all')),
+    me, isAdmin, showCredentials: setCreds, filter, toggleFilter: () => setFilter((f) => (f === 'all' ? 'mine' : 'all')),
     myList: (P) => (isAdmin || filter === 'all' ? P.members : P.members.filter((m) => m.trainer_id === me.user.id)),
   } : null), [me, isAdmin, filter]);
   if (!api) return null;
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={api}>{children}{creds ? <CredentialsSheet name={creds.name} phone={creds.phone} pass={creds.pass} gym={api.me.gym.name} onClose={() => setCreds(null)} /> : null}</Ctx.Provider>;
 }
 
 // everyone in the gym; `fresh` makes it reload each time the screen opens (like loadPeople(true) in the web app)
