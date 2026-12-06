@@ -8,7 +8,7 @@ import TodayScreen from './TodayScreen';
 import { FAKE, mountStaff, resize } from './testUtils';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/today' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/daily' }));
 
 const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
 beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); openURL.mockClear(); });

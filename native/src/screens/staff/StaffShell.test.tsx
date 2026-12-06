@@ -13,7 +13,7 @@ import { StaffShell } from './StaffShell';
 import { homeFor, navFor, NAV_OWNER, NAV_TRAINER } from './nav';
 
 const mockNavigate = jest.fn();
-let mockPath = '/today';
+let mockPath = '/daily';
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => mockPath }));
 
 const FAKE = { now: new Date(2026, 11, 6, 10, 0, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'clearImmediate', 'nextTick', 'queueMicrotask', 'performance'] as never };
@@ -32,14 +32,14 @@ const mount = async (role: PreviewRole, width = 1280) => {
   );
   await screen.findByText('page body');
 };
-beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); mockPath = '/today'; });
+beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); mockPath = '/daily'; });
 afterEach(() => { jest.useRealTimers(); setClient(null); });
 afterAll(() => size(1280));
 
 test('the menus are the ones from the web app, and each role lands on its own first page', () => {
   expect(NAV_TRAINER.map((n) => n[1])).toEqual(['Today', 'Members', 'Client performance', 'Diet templates', 'Workouts']);
   expect(NAV_OWNER.map((n) => n[1])).toEqual(['Business', 'Members', 'Client performance', 'Trainer performance', 'Trainers', 'Fee plans', 'Gym and hours', 'Facilities', 'Diet templates', 'Workouts', 'Events', 'Messages']);
-  expect(homeFor(false)).toBe('/today'); expect(homeFor(true)).toBe('/overview'); expect(navFor(true)).toBe(NAV_OWNER);
+  expect(homeFor(false)).toBe('/daily'); expect(homeFor(true)).toBe('/overview'); expect(navFor(true)).toBe(NAV_OWNER);
 });
 
 describe('wide screens', () => {
@@ -62,7 +62,7 @@ describe('wide screens', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Client performance' }));
     expect(mockNavigate).toHaveBeenLastCalledWith('/cperf');
     await fireEvent.press(screen.getByRole('button', { name: 'Home' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/today');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/daily');
   });
 
   test('the owner’s logo goes to Business', async () => {
