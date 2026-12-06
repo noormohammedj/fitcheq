@@ -7,14 +7,15 @@ import { T } from '@/ui/primitives';
 import { Loading } from '@/ui/staff';
 import { useToast } from '@/ui/Toast';
 
-export function StaffPage({ title, sub, actions, children }: { title: string; sub?: string; actions?: ReactNode; children?: ReactNode }) {
+export function StaffPage({ title, sub, actions, above, children }: { title: string; sub?: ReactNode; actions?: ReactNode; above?: ReactNode; children?: ReactNode }) {
   const wide = useWindowDimensions().width > breakpoints.wide;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={wide ? { paddingTop: 26, paddingHorizontal: 30, paddingBottom: 48 } : { paddingTop: 18, paddingHorizontal: 16, paddingBottom: 40 }}>
+      {above}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, marginBottom: 18, flexWrap: 'wrap' }}>
         <View style={{ flexShrink: 1 }}>
           <T size={26} weight={700} style={{ letterSpacing: -0.5 }} >{title}</T>
-          {sub ? <T muted style={{ marginTop: 4 }}>{sub}</T> : null}
+          {sub ? (typeof sub === 'string' ? <T muted style={{ marginTop: 4 }}>{sub}</T> : <View style={{ marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>{sub}</View>) : null}
         </View>
         {actions ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{actions}</View> : null}
       </View>

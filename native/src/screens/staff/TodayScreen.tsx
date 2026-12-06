@@ -9,13 +9,9 @@ import { pctTxt, SCORE_HELP, trainerStats } from '@/lib/perf';
 import { MissedSheet } from '@/sheets/MissedSheet';
 import { breakpoints, colors, fw } from '@/theme/tokens';
 import { Button, Empty, Pill, T } from '@/ui/primitives';
-import { Cols2, Kpis, ListRow, Panel, ScoreBar } from '@/ui/staff';
+import { Cols2, Kpis, ListRow, Panel, ScoreBar, Stat4 } from '@/ui/staff';
 import { Loaded, StaffPage } from './StaffPage';
 import { useActivity, usePeople, usePerf, useStaff } from './StaffContext';
-
-function Stat({ value, label }: { value: string; label: string }) {
-  return <View style={{ alignItems: 'center', flex: 1 }}><T size={18} weight={700}>{value}</T><T size={11.5} muted center>{label}</T></View>;
-}
 
 // everyone who is active, the longest-away first, each with how they have been doing and a Remind button when they are away
 function Attendance({ list, people, activity, isAdmin, onOpen, onRemind }: { list: Person[]; people: People; activity: Activity; isAdmin: boolean; onOpen: (id: string) => void; onRemind: (m: Person) => void }) {
@@ -63,10 +59,8 @@ export default function TodayScreen() {
               <Panel pad style={{ marginBottom: 16 }}>
                 <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: 18 }}>
                   <View style={{ width: wide ? 240 : undefined }}><T size={13} muted>Your follow-up score, 14 days</T><ScoreBar value={mine.score} /></View>
-                  <View style={{ flex: wide ? 1 : undefined, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
-                    {[[mine.away ? mine.followed + '/' + mine.away : '—', 'away clients reminded'], [pctTxt(mine.avgAtt), 'client workouts done'], [pctTxt(mine.avgMeals), 'client meals had'], [mine.onTrack + ' · ' + mine.atRisk, 'on track · at risk']].map(([v, l]) => (
-                      <View key={l} style={{ width: wide ? '25%' : '50%' }}><Stat value={v} label={l} /></View>
-                    ))}
+                  <View style={{ flex: wide ? 1 : undefined }}>
+                    <Stat4 flush items={[[mine.away ? mine.followed + '/' + mine.away : '—', 'away clients reminded'], [pctTxt(mine.avgAtt), 'client workouts done'], [pctTxt(mine.avgMeals), 'client meals had'], [mine.onTrack + ' · ' + mine.atRisk, 'on track · at risk']]} />
                   </View>
                 </View>
                 <T size={13} muted style={{ marginTop: 12 }}>{SCORE_HELP + ' '}<Text accessibilityRole="link" onPress={() => router.navigate('/cperf' as never)} style={{ color: colors.fg, fontFamily: fw[600], textDecorationLine: 'underline' }}>See each client</Text></T>

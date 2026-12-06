@@ -29,13 +29,13 @@ export function Kpis({ items, columns }: { items: Kpi[]; columns?: number }) {
 }
 
 // ---------- panels ----------
-export function Panel({ title, aside, children, pad, style }: { title?: string; aside?: string; children?: ReactNode; pad?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Panel({ title, aside, right, children, pad, style }: { title?: string; aside?: string; right?: ReactNode; children?: ReactNode; pad?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[s.panel, pad && { padding: 14, paddingHorizontal: 16 }, style]}>
       {title ? (
         <View accessible accessibilityRole="header" accessibilityLabel={title} style={s.panelHead}>
           <T size={15} weight={700}>{title}</T>
-          {aside ? <T size={12.5} muted style={{ flexShrink: 1, textAlign: 'right' }}>{aside}</T> : null}
+          {right ?? (aside ? <T size={12.5} muted style={{ flexShrink: 1, textAlign: 'right' }}>{aside}</T> : null)}
         </View>
       ) : null}
       {children}
@@ -59,6 +59,24 @@ export function ListRow({ title, sub, onPress, first, off, children }: { title: 
 export function Cols2({ children }: { children: ReactNode }) {
   const wide = useWindowDimensions().width > breakpoints.wide;
   return <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, marginBottom: 16, alignItems: wide ? 'stretch' : 'flex-start' }}>{(Array.isArray(children) ? children : [children]).map((c, i) => <View key={i} style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0 }}>{c}</View>)}</View>;
+}
+// four small figures with captions: one row on wide screens, two by two on phones (.stat4)
+export function Stat4({ items, flush }: { items: readonly (readonly [string, string])[]; flush?: boolean }) {
+  const row = useWindowDimensions().width > breakpoints.stack;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, marginTop: flush ? 0 : 14 }}>
+      {items.map(([v, l]) => (
+        <View key={l} style={{ width: row ? '25%' : '50%', alignItems: 'center', paddingHorizontal: 4 }}>
+          <T size={18} weight={700}>{v}</T><T size={11.5} muted center>{l}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// a block of text to read or copy, like the login message or a reminder (pre.cred)
+export function CredBox({ children }: { children: string }) {
+  return <View style={{ backgroundColor: colors.surface, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 14, marginTop: 10, marginBottom: 14 }}><T selectable>{children}</T></View>;
 }
 export const Gap = ({ h = 16 }: { h?: number }) => <View style={{ height: h }} />;
 
@@ -127,7 +145,7 @@ export type { Tone };
 
 const s = StyleSheet.create({
   kpi: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
-  panel: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, overflow: 'hidden', minWidth: 0 },
+  panel: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, overflow: 'hidden', minWidth: 0, flexGrow: 1 },   // grows so two side-by-side panels are the same height
   panelHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
   li: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16 },
   liLine: { borderTopWidth: 1, borderTopColor: colors.line },
