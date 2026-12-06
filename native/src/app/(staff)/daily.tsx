@@ -1,1 +1,2 @@
 export { default } from '@/screens/staff/TodayScreen';
+export { StaffRouteError as ErrorBoundary } from '@/screens/staff/RouteError';
