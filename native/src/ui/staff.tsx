@@ -1,0 +1,147 @@
+// Building blocks the staff screens share: stat tiles, panels with list rows, the follow-up score bar, the 7/14/30-day switch,
+// and a table that becomes a stack of cards on phones. Styles follow .kpis, .panel, .li, .sbar, .table and .cards-sm in style.css.
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { breakpoints, colors } from '@/theme/tokens';
+import { scoreTone } from '@/lib/perf';
+import { Bar, T, type Tone } from './primitives';
+import { Icon } from './Icon';
+
+// ---------- stat tiles ----------
+export interface Kpi { label: string; value: string; sub?: string; tone?: 'ok' | 'wa' | 'no' }
+const kpiColor = { ok: colors.ok, wa: colors.wa, no: colors.no };
+
+// four across on wide screens, two on phones (.kpis)
+export function Kpis({ items, columns }: { items: Kpi[]; columns?: number }) {
+  const wide = useWindowDimensions().width > breakpoints.wide, cols = columns ?? (wide ? 4 : 2), gap = 12;
+  const fills = items.length % cols === 0;   // a short last row keeps tile width instead of stretching
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, marginBottom: 16 }}>
+      {items.map((k) => (
+        <View key={k.label} style={[s.kpi, { flexBasis: `${100 / cols - 2}%`, flexGrow: fills ? 1 : 0, flexShrink: 1, minWidth: 0 }]}>
+          <T size={12.5} muted>{k.label}</T>
+          <T size={24} weight={700} color={k.tone ? kpiColor[k.tone] : undefined} style={{ letterSpacing: -0.5, marginTop: 2 }}>{k.value}</T>
+          {k.sub ? <T size={11.5} color={colors.faint} style={{ marginTop: 2 }}>{k.sub}</T> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// ---------- panels ----------
+export function Panel({ title, aside, children, pad, style }: { title?: string; aside?: string; children?: ReactNode; pad?: boolean; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[s.panel, pad && { padding: 14, paddingHorizontal: 16 }, style]}>
+      {title ? (
+        <View accessible accessibilityRole="header" accessibilityLabel={title} style={s.panelHead}>
+          <T size={15} weight={700}>{title}</T>
+          {aside ? <T size={12.5} muted style={{ flexShrink: 1, textAlign: 'right' }}>{aside}</T> : null}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+// a row inside a panel: the main text with a small line under it, then whatever sits on the right (.li)
+export function ListRow({ title, sub, onPress, first, off, children }: { title: string; sub?: string; onPress?: () => void; first?: boolean; off?: boolean; children?: ReactNode }) {
+  const phone = useWindowDimensions().width <= breakpoints.table;
+  return (
+    <View style={[s.li, !first && s.liLine, phone && { flexWrap: 'wrap', rowGap: 8 }, off && { opacity: 0.5 }]}>
+      <View style={phone ? { flexGrow: 1, flexShrink: 1, flexBasis: '64%', minWidth: 0 } : { flex: 1, minWidth: 0 }}>
+        {onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}><T weight={700}>{title}</T></Pressable> : <T weight={700}>{title}</T>}
+        {sub ? <T size={12.5} muted numberOfLines={phone ? 2 : undefined}>{sub}</T> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+// two panels side by side on wide screens, stacked on phones (.cols2)
+export function Cols2({ children }: { children: ReactNode }) {
+  const wide = useWindowDimensions().width > breakpoints.wide;
+  return <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, marginBottom: 16, alignItems: wide ? 'stretch' : 'flex-start' }}>{(Array.isArray(children) ? children : [children]).map((c, i) => <View key={i} style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0 }}>{c}</View>)}</View>;
+}
+export const Gap = ({ h = 16 }: { h?: number }) => <View style={{ height: h }} />;
+
+// ---------- score bar and day-window switch ----------
+export function ScoreBar({ value }: { value: number | null }) {
+  if (value == null) return <T muted>—</T>;
+  return (
+    <View accessible accessibilityLabel={`Score ${value}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 120 }}>
+      <T size={17} weight={700} style={{ width: 34 }}>{String(value)}</T>
+      <View style={{ flex: 1 }}><Bar pct={value} tone={scoreTone(value)} flush /></View>
+    </View>
+  );
+}
+export function WindowSwitch({ days, onChange }: { days: number; onChange: (d: number) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" style={s.seg}>
+      {([[7, '7 days'], [14, '14 days'], [30, '30 days']] as const).map(([d, l]) => (
+        <Pressable key={d} accessibilityRole="radio" accessibilityLabel={l} accessibilityState={{ selected: d === days }} onPress={() => onChange(d)} style={[s.segBtn, d === days && s.segOn]}>
+          <T size={13.5} weight={600}>{l}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// ---------- table ----------
+export interface Col<R> { head: string; label?: string; width?: number; flex?: number; right?: boolean; render: (r: R) => ReactNode }
+// A real table with a header row on wide screens. On phones each row is a card: the first column as the title, the others as "Label: value"
+// (the cards-sm rules), and the chevron column is dropped.
+export function DataTable<R>({ cols, rows, rowKey, onRow, off, empty }: { cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; onRow?: (r: R) => void; off?: (r: R) => boolean; empty?: string }) {
+  const asTable = useWindowDimensions().width > breakpoints.table;
+  if (!rows.length && empty) return <View style={[s.table, { padding: 0 }]}><View style={s.empty}><T muted center>{empty}</T></View></View>;
+  if (!asTable) {
+    const [first, ...rest] = cols.filter((c) => c.head !== '');
+    return (
+      <View>
+        {rows.map((r) => (
+          <Pressable key={rowKey(r)} accessibilityRole={onRow ? 'button' : undefined} onPress={onRow ? () => onRow(r) : undefined} style={[s.card, off?.(r) && { opacity: 0.5 }]}>
+            <View>{first.render(r)}</View>
+            {rest.map((c) => (
+              <View key={c.head} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+                <T size={13.5} muted>{(c.label ?? c.head) + ': '}</T>{c.render(r)}
+              </View>
+            ))}
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.table} contentContainerStyle={{ flexGrow: 1 }}>
+    <View style={{ flexGrow: 1, minWidth: cols.length * 110 }}>
+      <View style={s.tr}>{cols.map((c, i) => <View key={i} style={[s.cell, s.thCell, c.width ? { width: c.width } : { flex: c.flex ?? 1 }, c.right && { alignItems: 'flex-end' }]}><T size={12} weight={600} muted>{c.head}</T></View>)}</View>
+      {rows.map((r) => (
+        <Pressable key={rowKey(r)} accessibilityRole={onRow ? 'button' : undefined} onPress={onRow ? () => onRow(r) : undefined} style={[s.tr, s.trLine, off?.(r) && { opacity: 0.5 }]}>
+          {cols.map((c, i) => <View key={i} style={[s.cell, c.width ? { width: c.width } : { flex: c.flex ?? 1 }, c.right && { alignItems: 'flex-end' }]}>{c.render(r)}</View>)}
+        </Pressable>
+      ))}
+    </View>
+    </ScrollView>
+  );
+}
+export const Chevron = () => <Icon name="chev" size={16} color={colors.faint} />;
+export const TextSmall = ({ children }: { children: ReactNode }) => <T size={12.5} muted>{children}</T>;
+export type { Tone };
+
+const s = StyleSheet.create({
+  kpi: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  panel: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, overflow: 'hidden', minWidth: 0 },
+  panelHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
+  li: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16 },
+  liLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  seg: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: 10, padding: 2, gap: 2, flexWrap: 'wrap', alignSelf: 'flex-start' },
+  segBtn: { height: 34, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center' },
+  segOn: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  table: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, overflow: 'hidden' },
+  tr: { flexDirection: 'row', alignItems: 'center' },
+  trLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  cell: { paddingVertical: 11, paddingHorizontal: 14, minWidth: 0, justifyContent: 'center' },
+  thCell: { backgroundColor: colors.surface, paddingVertical: 9 },
+  empty: { backgroundColor: colors.surface, padding: 18 },
+  card: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10, gap: 4 },
+});
+
+// the "Loading…" and "Something went wrong" states the staff app shows while a page's data loads
+export const Loading = () => <View style={{ paddingVertical: 40 }}><T muted center>Loading…</T></View>;
