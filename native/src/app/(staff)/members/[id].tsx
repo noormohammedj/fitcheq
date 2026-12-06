@@ -1,9 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { StaffPage } from '@/screens/staff/StaffPage';
-import { Empty } from '@/ui/primitives';
+import MemberPage from '@/screens/staff/member/MemberPage';
 
-// Ported in the next steps of Phase 2.
-export default function MemberScreen() {
+export default function MemberRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <StaffPage title="Member"><Empty>Coming soon in the new app. ({id})</Empty></StaffPage>;
+  return <MemberPage key={id} id={id} />;
 }

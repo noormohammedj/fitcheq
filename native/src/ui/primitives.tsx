@@ -19,9 +19,9 @@ export function T({ children, style, size, weight, color, muted, small, center, 
   );
 }
 
-export function Button({ label, onPress, kind = 'plain', small, big, disabled, busy, icon, style, flex }: { label: string; onPress?: () => void; kind?: 'plain' | 'dark' | 'green' | 'ok' | 'no'; small?: boolean; big?: boolean; disabled?: boolean; busy?: boolean; icon?: IconName; style?: StyleProp<ViewStyle>; flex?: number }) {
-  const bg = { plain: colors.surface, dark: colors.fg, green: colors.ok, ok: colors.okSoft, no: colors.noSoft }[kind];
-  const fg = { plain: colors.fg, dark: '#fff', green: '#fff', ok: colors.ok, no: colors.no }[kind];
+export function Button({ label, onPress, kind = 'plain', small, big, disabled, busy, icon, style, flex }: { label: string; onPress?: () => void; kind?: 'plain' | 'dark' | 'green' | 'ok' | 'no' | 'danger'; small?: boolean; big?: boolean; disabled?: boolean; busy?: boolean; icon?: IconName; style?: StyleProp<ViewStyle>; flex?: number }) {
+  const bg = { plain: colors.surface, dark: colors.fg, green: colors.ok, ok: colors.okSoft, no: colors.noSoft, danger: colors.surface }[kind];
+  const fg = { plain: colors.fg, dark: '#fff', green: '#fff', ok: colors.ok, no: colors.no, danger: colors.no }[kind];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} disabled={disabled || busy} onPress={onPress}
       style={({ pressed }) => [s.btn, small && s.btnSm, big && s.btnBig, { backgroundColor: bg, opacity: disabled || busy ? 0.55 : pressed ? 0.85 : 1 }, flex != null && { flex }, style]}>

@@ -1,7 +1,7 @@
 // Form controls: text field, option picker (a dropdown on the web), segmented switch, and a check box.
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, fw } from '@/theme/tokens';
+import { useState, type ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type KeyboardTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
+import { breakpoints, colors, fw } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { T } from './primitives';
@@ -72,3 +72,9 @@ const s = StyleSheet.create({
   segOn: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
 });
+
+// two fields side by side, stacked on narrow phones (.two in style.css)
+export function Two({ children }: { children: [ReactNode, ReactNode] }) {
+  const stacked = useWindowDimensions().width <= breakpoints.narrow;
+  return <View style={{ flexDirection: stacked ? 'column' : 'row', gap: 14 }}>{children.map((c, i) => <View key={i} style={{ flex: stacked ? undefined : 1, minWidth: 0 }}>{c}</View>)}</View>;
+}

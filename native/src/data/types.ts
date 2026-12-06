@@ -48,3 +48,8 @@ export interface ActivityLog { member_id: string; on_date: string; status: MealS
 export interface ActivityNote { member_id: string; created_at: string }
 export interface Activity { wa: ActivityWorkout[]; logs: ActivityLog[]; notes: ActivityNote[] }
 export interface WorkoutTemplate { id: string; gym_id: string; name: string; focus: string | null; duration_min: number | null; exercises: Exercise[] }
+
+// ---- a member's page in the staff app ----
+export interface Payment { id: string; amount_paise: number; paid_on: string; period_until: string; method: string | null; note: string | null }
+export interface DetailWorkout extends WorkoutAssignment { workout_id: string | null; member_id?: string; gym_id?: string; created_at?: string }
+export interface MemberDetail { m: Person; meals: MemberMeal[]; wa: DetailWorkout[]; logs: DietLog[]; weights: WeightLog[]; pays: Payment[] }
