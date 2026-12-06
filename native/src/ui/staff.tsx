@@ -29,16 +29,20 @@ export function Kpis({ items, columns }: { items: Kpi[]; columns?: number }) {
 }
 
 // ---------- panels ----------
+export function PanelHead({ title, aside, right }: { title: string; aside?: string; right?: ReactNode }) {
+  return (
+    <View accessible accessibilityRole="header" accessibilityLabel={title} style={s.panelHead}>
+      <T size={15} weight={700}>{title}</T>
+      {right ?? (aside ? <T size={12.5} muted style={{ flexShrink: 1, textAlign: 'right' }}>{aside}</T> : null)}
+    </View>
+  );
+}
 export function Panel({ title, aside, right, children, pad, style }: { title?: string; aside?: string; right?: ReactNode; children?: ReactNode; pad?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[s.panel, pad && { padding: 14, paddingHorizontal: 16 }, style]}>
-      {title ? (
-        <View accessible accessibilityRole="header" accessibilityLabel={title} style={s.panelHead}>
-          <T size={15} weight={700}>{title}</T>
-          {right ?? (aside ? <T size={12.5} muted style={{ flexShrink: 1, textAlign: 'right' }}>{aside}</T> : null)}
-        </View>
-      ) : null}
-      {children}
+    <View style={[s.panel, pad && !title && { padding: 14, paddingHorizontal: 16 }, style]}>
+      {title ? <PanelHead title={title} aside={aside} right={right} /> : null}
+      {/* with a title the padding goes on the body, under the header line (.panel > .pad) */}
+      {pad && title ? <View style={{ padding: 14, paddingHorizontal: 16 }}>{children}</View> : children}
     </View>
   );
 }

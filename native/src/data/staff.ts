@@ -5,7 +5,7 @@ import { consistency, type Consistency } from '@/lib/consistency';
 import { getClient } from '@/lib/supabase';
 import { q } from '@/auth/auth';
 import type { PerfData, PerfLog, PerfMeal, PerfNext, PerfNote, PerfWeight, PerfWorkout } from '@/lib/perf';
-import type { Activity, ActivityLog, ActivityNote, ActivityWorkout, FeePlan, MemberRow, People, Profile, TrainerRow, WorkoutTemplate } from './types';
+import type { Activity, ActivityLog, ActivityNote, ActivityWorkout, FeePlan, GymEvent, MemberRow, People, Profile, TrainerRow, WorkoutTemplate } from './types';
 
 export async function loadPeople(): Promise<People> {
   const sb = getClient();
@@ -66,3 +66,13 @@ export async function loadPerf(days: number): Promise<PerfData> {
 
 // workouts done and meals had over the last 14 days for one member (actOf in js/staff.js)
 export const actOf = (A: Activity, id: string): Consistency => consistency(A.wa.filter((x) => x.member_id === id), A.logs.filter((x) => x.member_id === id));
+
+// Business overview: payments for the last 6 months and the next 3 events (the two extra queries in vOverview())
+export async function loadFinance(): Promise<{ pays: { amount_paise: number; paid_on: string }[]; events: GymEvent[] }> {
+  const t = today(), from6 = new Date(t.getFullYear(), t.getMonth() - 5, 1), sb = getClient();
+  const [pays, events] = await Promise.all([
+    q<{ amount_paise: number; paid_on: string }[]>(sb.from('fq_payments').select('amount_paise, paid_on').gte('paid_on', key(from6))),
+    q<GymEvent[]>(sb.from('fq_events').select('*').gte('starts_on', key(t)).order('starts_on').limit(3)),
+  ]);
+  return { pays, events };
+}
