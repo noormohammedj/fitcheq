@@ -1,7 +1,7 @@
 // The staff app's frame (the .staff grid in style.css): a left sidebar on wide screens, and on phones a strip across the top
 // that scrolls sideways with the logo pinned on the left.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type PressableStateCallbackType, type ScrollViewInstance } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { breakpoints, colors, fw } from '@/theme/tokens';
@@ -24,7 +24,7 @@ function Brand({ onPress, size }: { onPress: () => void; size: number }) {
 function NavButton({ item, on, wide, onPress }: { item: NavItem; on: boolean; wide: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={item[1]} accessibilityState={{ selected: on }} onPress={onPress}
-      style={({ hovered }: { hovered?: boolean }) => [s.nav, wide ? { width: '100%' } : { paddingVertical: 8 }, hovered && !on && { backgroundColor: colors.surface2 }, on && s.navOn]}>
+      style={({ hovered }: PressableStateCallbackType & { hovered?: boolean }) => [s.nav, wide ? { width: '100%' } : { paddingVertical: 8 }, hovered && !on && { backgroundColor: colors.surface2 }, on && s.navOn]}>
       {wide ? <Icon name={item[2]} size={20} color={on ? colors.fg : colors.muted} /> : null}
       <Text style={{ fontFamily: on ? fw[600] : fw[500], fontSize: 15, lineHeight: 21, color: on ? colors.fg : colors.muted }}>{item[1]}</Text>
     </Pressable>
