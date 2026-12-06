@@ -18,12 +18,12 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, s
   );
 }
 
-export function SelectField({ label, value, options, onChange, style }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void; style?: StyleProp<ViewStyle> }) {
+export function SelectField({ label, value, options, onChange, style, hideLabel }: { hideLabel?: boolean; label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void; style?: StyleProp<ViewStyle> }) {
   const [open, setOpen] = useState(false);
   const cur = options.find((o) => o[0] === value);
   return (
     <View style={[{ gap: 6 }, style]}>
-      <T muted small weight={600}>{label}</T>
+      {hideLabel ? null : <T muted small weight={600}>{label}</T>}
       <Pressable accessibilityRole="combobox" accessibilityLabel={label} accessibilityValue={{ text: cur ? cur[1] : '' }} onPress={() => setOpen(true)} style={[s.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
         <Text style={{ fontFamily: fw[400], fontSize: 16, color: colors.fg }}>{cur ? cur[1] : ''}</Text>
         <View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chev" size={16} color={colors.faint} /></View>

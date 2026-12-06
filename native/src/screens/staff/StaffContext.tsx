@@ -1,7 +1,7 @@
 // What every staff screen shares: who is signed in, whether they are the owner, and the "my clients / all members" choice.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { loadActivity, loadPeople, loadPerf, loadWorkouts } from '@/data/staff';
+import { loadActivity, loadPeople, loadPerf, loadFinance, loadWorkouts } from '@/data/staff';
 import { loadMemberDetail } from '@/data/memberDetail';
 import type { Me, People, Activity, WorkoutTemplate, Person, MemberDetail } from '@/data/types';
 import type { PerfData } from '@/lib/perf';
@@ -14,6 +14,8 @@ interface Api {
   // show the "Login created" sheet (a new login or a reset password); it stays open while the app moves on to another page
   showCredentials: (c: Creds) => void;
   filter: 'mine' | 'all'; toggleFilter: () => void;
+  // the 7 / 14 / 30 day window and the owner's trainer filter, shared by Client and Trainer performance
+  win: number; setWin: (d: number) => void; ctrainer: string; setCtrainer: (id: string) => void;
   // the members this person works with: everyone for the owner or when "all" is chosen, otherwise their own clients
   myList: (P: People) => Person[];
 }
@@ -24,14 +26,14 @@ export function StaffProvider({ children }: { children: ReactNode }) {
   const { me } = useSession();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<'mine' | 'all'>('mine');
-  const [creds, setCreds] = useState<Creds | null>(null);
+  const [creds, setCreds] = useState<Creds | null>(null), [win, setWin] = useState(14), [ctrainer, setCtrainer] = useState('');
   const isAdmin = me?.profile.role === 'admin';
   // the workout library is wanted by several screens; start loading it straight away
   useEffect(() => { if (me) void qc.prefetchQuery({ queryKey: ['workouts'], queryFn: loadWorkouts }); }, [me, qc]);
   const api = useMemo<Api | null>(() => (me ? {
-    me, isAdmin, showCredentials: setCreds, filter, toggleFilter: () => setFilter((f) => (f === 'all' ? 'mine' : 'all')),
+    me, isAdmin, showCredentials: setCreds, win, setWin, ctrainer, setCtrainer, filter, toggleFilter: () => setFilter((f) => (f === 'all' ? 'mine' : 'all')),
     myList: (P) => (isAdmin || filter === 'all' ? P.members : P.members.filter((m) => m.trainer_id === me.user.id)),
-  } : null), [me, isAdmin, filter]);
+  } : null), [me, isAdmin, filter, win, ctrainer]);
   if (!api) return null;
   return <Ctx.Provider value={api}>{children}{creds ? <CredentialsSheet name={creds.name} phone={creds.phone} pass={creds.pass} gym={api.me.gym.name} onClose={() => setCreds(null)} /> : null}</Ctx.Provider>;
 }
@@ -40,6 +42,7 @@ export function StaffProvider({ children }: { children: ReactNode }) {
 export const usePeople = (fresh?: boolean) => useQuery<People>({ queryKey: ['people'], queryFn: loadPeople, staleTime: fresh ? 0 : Infinity, refetchOnMount: fresh ? 'always' : true });
 export const useActivity = (fresh?: boolean) => useQuery<Activity>({ queryKey: ['activity'], queryFn: loadActivity, staleTime: fresh ? 0 : Infinity, refetchOnMount: fresh ? 'always' : true });
 export const useWorkouts = () => useQuery<WorkoutTemplate[]>({ queryKey: ['workouts'], queryFn: loadWorkouts, staleTime: Infinity });
+export const useFinance = () => useQuery({ queryKey: ['finance'], queryFn: loadFinance, staleTime: 0, refetchOnMount: 'always' });
 export const usePerf = (days: number) => useQuery<PerfData>({ queryKey: ['perf', days], queryFn: () => loadPerf(days), staleTime: 0, refetchOnMount: 'always' });
 
 // one member's page: everyone in the gym is reloaded first (as the web app does), then that member's own plan, ticks, weights and payments
