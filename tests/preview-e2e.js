@@ -25,7 +25,10 @@ window.FQE2E = async function (role) {
     await until(() => $('.smain .kpis'));
     await step('overview', async () => {
       ok(byText('.smain h1', 'Business') && byText('.kpis div', 'Fees collected') && byText('.kpis div', 'Overdue') && byText('.kpis div', 'Renewals') && byText('.kpis div', 'Active members'), 'business overview shows fees collected, overdue, renewals and members');
-      ok($$('.rchart rect').length === 6 && /₹[1-9]/.test(txt(byText('.kpis div', 'Fees collected'))), 'fees collected for the last 6 months, with this month’s total');
+      // the sample payments are dated relative to today, so the expected total is worked out from them rather than assumed to be above zero
+      const mk = FQX.key(FQX.today()).slice(0, 7), pays = await FQX.q(FQX.sb.from('fq_payments').select('amount_paise, paid_on'));
+      const thisMonth = pays.filter((p) => p.paid_on.slice(0, 7) === mk).reduce((n, p) => n + p.amount_paise, 0);
+      ok($$('.rchart rect').length === 6 && txt(byText('.kpis div', 'Fees collected')).includes(FQX.inr(thisMonth)), 'fees collected for the last 6 months, with this month’s total (' + FQX.inr(thisMonth) + ')');
       ok(!!panel('Trainers') && $$('.li', panel('Trainers')).length === 2 && $$('.sbar', panel('Trainers')).length === 2, 'trainer scores on the overview');
       ok(!!panel('Members at risk') && !!panel('Payments to collect'), 'members at risk and payments to collect');
       ok(!!byText('.snav .nav', 'Trainers') && !!byText('.snav .nav', 'Fee plans') && !!byText('.snav .nav', 'Gym and hours'), 'owner sees Trainers, Fee plans and Gym and hours');
