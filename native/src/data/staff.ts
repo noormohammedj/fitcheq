@@ -1,9 +1,10 @@
 // The staff app's shared data: everyone in the gym, the last two weeks of activity, and the workout library.
 // Ported from loadPeople / loadActivity / loadWorkouts and the small helpers in js/staff.js.
 import { addDays, key, today } from '@/lib/dates';
-import type { Consistency } from '@/lib/consistency';
+import { consistency, type Consistency } from '@/lib/consistency';
 import { getClient } from '@/lib/supabase';
 import { q } from '@/auth/auth';
+import type { PerfData, PerfLog, PerfMeal, PerfNext, PerfNote, PerfWeight, PerfWorkout } from '@/lib/perf';
 import type { Activity, ActivityLog, ActivityNote, ActivityWorkout, FeePlan, MemberRow, People, Profile, TrainerRow, WorkoutTemplate } from './types';
 
 export async function loadPeople(): Promise<People> {
@@ -48,3 +49,20 @@ export const first = (n: unknown): string => String(n || '').split(' ')[0];
 export const trainerName = (P: People | undefined, id: string | null | undefined): string => (P && id && P.byId[id] ? P.byId[id].full_name : '—');
 // the latest reminder sent to a member, or null
 export const remindedOn = (A: Activity, id: string): string | null => A.notes.filter((n) => n.member_id === id).map((n) => n.created_at).sort().pop() || null;
+
+// one load covers both performance screens: workouts, meal ticks, weigh-ins, reminders and plans for the window and the next 3 days
+export async function loadPerf(days: number): Promise<PerfData> {
+  const sb = getClient(), t = today(), from = key(addDays(t, -(days - 1))), tk = key(t), to3 = key(addDays(t, 3));
+  const [wa, logs, weights, notes, meals, nextWa] = await Promise.all([
+    q<PerfWorkout[]>(sb.from('fq_workout_assignments').select('member_id, on_date, status, assigned_by, created_at').gte('on_date', from).lte('on_date', tk)),
+    q<PerfLog[]>(sb.from('fq_diet_logs').select('member_id, on_date, status').gte('on_date', from).lte('on_date', tk)),
+    q<PerfWeight[]>(sb.from('fq_weight_logs').select('member_id, on_date, weight').gte('on_date', key(addDays(t, -(days + 30)))).order('on_date')),
+    q<PerfNote[]>(sb.from('fq_notices').select('member_id, created_by, created_at').eq('kind', 'attendance').gte('created_at', addDays(t, -(days - 1)).toISOString())),
+    q<PerfMeal[]>(sb.from('fq_member_meals').select('member_id, on_date, updated_by, updated_at').gte('on_date', from).lte('on_date', to3)),
+    q<PerfNext[]>(sb.from('fq_workout_assignments').select('member_id, on_date, assigned_by, created_at').gte('on_date', key(addDays(t, 1))).lte('on_date', to3)),
+  ]);
+  return { days, from, wa, logs, weights, notes, meals, nextWa };
+}
+
+// workouts done and meals had over the last 14 days for one member (actOf in js/staff.js)
+export const actOf = (A: Activity, id: string): Consistency => consistency(A.wa.filter((x) => x.member_id === id), A.logs.filter((x) => x.member_id === id));
