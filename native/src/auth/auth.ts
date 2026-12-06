@@ -12,7 +12,8 @@ export async function signIn(phone: string, password: string): Promise<void> {
 }
 
 // unwraps a Supabase call: returns data, or throws the error
-export async function q<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+// (the rows are typed by the caller: without generated database types, Supabase can't know the shape of a query)
+export async function q<T>(p: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T> {
   const r = await p;
   if (r.error) throw r.error;
   return r.data as T;

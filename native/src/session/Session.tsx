@@ -1,0 +1,61 @@
+// Who is signed in. Replaces boot() in index.html: restores a saved session, handles preview mode, and drops back to sign-in on sign-out.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { errorText, loadMe, signIn as doSignIn } from '@/auth/auth';
+import { asFromLocation, clearHash, previewFromLocation } from '@/lib/links';
+import { createMockClient, type PreviewRole } from '@/lib/mockClient';
+import { getClient, setClient } from '@/lib/supabase';
+import type { Me } from '@/data/types';
+
+type Status = 'loading' | 'out' | 'in';
+interface SessionApi {
+  status: Status; me: Me | null; preview: PreviewRole | null;
+  signIn: (phone: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  startPreview: (role: PreviewRole) => Promise<void>;
+  bootError: string | null;
+}
+const Ctx = createContext<SessionApi | null>(null);
+export const useSession = (): SessionApi => { const c = useContext(Ctx); if (!c) throw new Error('useSession needs a SessionProvider'); return c; };
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
+  const [status, setStatus] = useState<Status>('loading');
+  const [me, setMe] = useState<Me | null>(null);
+  const [preview, setPreview] = useState<PreviewRole | null>(null);
+  const [bootError, setBootError] = useState<string | null>(null);
+
+  const boot = useCallback(async () => {
+    try {
+      const m = await loadMe();
+      setMe(m); setStatus(m ? 'in' : 'out'); setBootError(null);
+    } catch (e) { setMe(null); setStatus('out'); setBootError(errorText(e)); }
+  }, []);
+
+  const startPreview = useCallback(async (role: PreviewRole) => {
+    setClient(createMockClient(role)); setPreview(role); await boot();
+  }, [boot]);
+
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      const role = previewFromLocation();
+      if (role) { if (!off) await startPreview(role); return; }
+      // a "sign in as ..." link starts a fresh sign-in, even if someone else was signed in on this device
+      if (asFromLocation()) { const { data: { session } } = await getClient().auth.getSession(); if (session) await getClient().auth.signOut({ scope: 'local' }); }
+      if (!off) await boot();
+    })();
+    const { data: { subscription } } = getClient().auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { setMe(null); setStatus('out'); qc.clear(); } });
+    return () => { off = true; subscription.unsubscribe(); };
+  }, [boot, startPreview, qc]);
+
+  const signIn = useCallback(async (phone: string, password: string) => { await doSignIn(phone, password); await boot(); }, [boot]);
+
+  const signOut = useCallback(async () => {
+    if (preview) { setClient(null); setPreview(null); clearHash(); setMe(null); setStatus('out'); qc.clear(); return; }
+    await getClient().auth.signOut(); // the SIGNED_OUT event above resets the screen
+  }, [preview, qc]);
+
+  const api = useMemo(() => ({ status, me, preview, signIn, signOut, startPreview, bootError }), [status, me, preview, signIn, signOut, startPreview, bootError]);
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+}

@@ -33,7 +33,7 @@ export type IconName = keyof typeof ICONS;
 
 export function Icon({ name, size = 20, color = '#161616', strokeWidth = 1.8 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden importantForAccessibility="no">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...({ 'aria-hidden': true } as object)}>
       {(ICONS[name] || []).map((s, i) =>
         'd' in s ? <Path key={i} d={s.d} /> : 'circle' in s ? <Circle key={i} cx={s.circle[0]} cy={s.circle[1]} r={s.circle[2]} /> : <Rect key={i} x={s.rect[0]} y={s.rect[1]} width={s.rect[2]} height={s.rect[3]} rx={s.rect[4]} />,
       )}

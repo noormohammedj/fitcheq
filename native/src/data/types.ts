@@ -9,3 +9,32 @@ export interface Gym {
 export interface Profile { id: string; gym_id: string; role: Role; full_name: string; phone: string; active: boolean; created_at: string }
 
 export interface Me { user: { id: string }; profile: Profile; gym: Gym }
+
+// ---- member app rows (columns from supabase/migrations) ----
+export type DietType = 'veg' | 'nonveg';
+export type Goal = 'lose' | 'gain' | 'fit';
+export type MealStatus = 'done' | 'skipped';
+export type WorkoutStatus = 'assigned' | 'done' | 'skipped';
+
+export interface MemberRow {
+  profile_id: string; gym_id: string; trainer_id: string | null; diet_type: DietType; goal: Goal; height_cm: number | null;
+  start_weight: number | null; current_weight: number | null; target_weight: number | null; ideal_weight: number | null;
+  plan_name: string | null; fee_plan_id: string | null; fee_paise: number | null; paid_until: string | null; joined_on: string;
+}
+export interface TrainerRow { profile_id: string; speciality: string | null; experience_years: number | null; certifications: string | null; slots: string | null; bio: string | null }
+export interface StaffProfile { id: string; full_name: string; phone: string; role: Role; fq_trainers: TrainerRow | null }
+export interface MemberMeal { id: string; on_date: string; meal: string; items: string; kcal: number | null; protein_g: number | null }
+export interface DietLog { member_id: string; gym_id: string; on_date: string; meal: string; status: MealStatus; updated_at?: string }
+export interface Exercise { name: string; sets?: string }
+export interface WorkoutAssignment { id: string; on_date: string; title: string; exercises: Exercise[] | null; note: string | null; status: WorkoutStatus }
+export interface WeightLog { on_date: string; weight: number }
+export interface Notice { id: string; kind: string; title: string; body: string | null; created_at: string }
+export interface GymEvent { id: string; title: string; starts_on: string; starts_at: string | null; details: string | null }
+export interface Facility { id: string; name: string; category: string | null; quantity: number; status: string; note: string | null }
+export interface FeePlan { id: string; name: string; months: number; fee_paise: number; details: string | null; active: boolean }
+
+// everything the member app needs, loaded in one go (S in js/member.js)
+export interface MemberData {
+  me: Me; m: MemberRow; trainers: StaffProfile[]; meals: MemberMeal[]; logs: DietLog[]; wa: WorkoutAssignment[];
+  weights: WeightLog[]; notices: Notice[]; events: GymEvent[]; fac: Facility[]; fees: FeePlan[];
+}
