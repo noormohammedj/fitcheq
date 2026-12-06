@@ -28,7 +28,7 @@ export function LoginScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View style={s.box}>
         <Text style={s.brand}>fitcheq<Text style={{ color: colors.ok }}>.</Text></Text>
         <T weight={600} muted style={{ marginTop: 26 }}>{CONFIG.gymLabel}</T>

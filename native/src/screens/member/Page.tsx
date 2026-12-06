@@ -9,7 +9,7 @@ export function Page({ eyebrow, title, eyebrowColor, sectionFirst, children }: {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: Math.max(14, insets.top), paddingBottom: 28 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 16, paddingTop: Math.max(14, insets.top), paddingBottom: 28 }}>
         <View style={{ marginTop: 6, marginBottom: sectionFirst ? 10 : 14 }}>
           {eyebrow ? <T muted color={eyebrowColor}>{eyebrow}</T> : null}
           <T size={30} weight={700} style={{ marginTop: 2, letterSpacing: -0.6, fontFamily: fw[700] }}>{title}</T>
