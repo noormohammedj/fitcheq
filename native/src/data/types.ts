@@ -28,7 +28,7 @@ export interface DietLog { member_id: string; gym_id: string; on_date: string; m
 export interface Exercise { name: string; sets?: string }
 export interface WorkoutAssignment { id: string; on_date: string; title: string; exercises: Exercise[] | null; note: string | null; status: WorkoutStatus }
 export interface WeightLog { on_date: string; weight: number }
-export interface Notice { id: string; kind: string; title: string; body: string | null; created_at: string }
+export interface Notice { id: string; kind: string; title: string; body: string | null; created_at: string; member_id?: string | null }
 export interface GymEvent { id: string; title: string; starts_on: string; starts_at: string | null; details: string | null }
 export interface Facility { id: string; name: string; category: string | null; quantity: number; status: string; note: string | null }
 export interface FeePlan { id: string; name: string; months: number; fee_paise: number; details: string | null; active: boolean }
