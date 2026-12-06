@@ -3,12 +3,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Linking } from 'react-native';
+import * as links from '@/lib/links';
 import { setClient } from '@/lib/supabase';
 import { SessionProvider, useSession } from '@/session/Session';
 import { ToastProvider } from '@/ui/Toast';
 import { MemberProvider } from './member/MemberContext';
 import { TodayScreen } from './member/TodayScreen';
 import { LoginScreen } from './LoginScreen';
+import { PreviewBar } from './PreviewBar';
 
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
@@ -100,5 +103,72 @@ describe('Today screen', () => {
     await waitFor(() => expect(screen.getByText('Marked as skipped')).toBeTruthy());
     await act(async () => { await new Promise((r) => setTimeout(r, 2400)); });
     expect(screen.queryByText('Marked as skipped')).toBeNull();
+  });
+});
+
+describe('sample-data bar', () => {
+  test('says nothing is saved and opens the walkthrough on the app’s own site', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<SafeAreaProvider initialMetrics={frame}><PreviewBar /></SafeAreaProvider>);
+    expect(screen.getByText('Sample data · nothing is saved')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('link', { name: 'Walkthrough' }));
+    expect(open).toHaveBeenCalledWith('https://fitcheq.inraasolution.com/start/');
+    open.mockRestore();
+  });
+  test('a link that cannot be opened is ignored, not a crash', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'));
+    await render(<SafeAreaProvider initialMetrics={frame}><PreviewBar /></SafeAreaProvider>);
+    await fireEvent.press(screen.getByRole('link', { name: 'Walkthrough' }));
+    expect(open).toHaveBeenCalledTimes(1);
+    open.mockRestore();
+  });
+});
+
+describe('sign-in screen: other states', () => {
+  const mount = async (auth: Record<string, unknown>) => {
+    setClient({ auth: { getSession: async () => ({ data: { session: null } }), signOut: async () => ({}), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), ...auth }, from: () => ({}) });
+    await render(wrap(<LoginScreen />));
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  test('something that is not a normal error still gives a plain message', async () => {
+    await mount({ signInWithPassword: async () => { throw 'boom'; } });
+    await fireEvent.changeText(screen.getByLabelText('Mobile number'), '9876543210');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'x');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(screen.getByText('Something went wrong. Please try again.')).toBeTruthy());
+  });
+  test('while signing in the button says so and cannot be pressed again', async () => {
+    let finish: (v: unknown) => void = () => undefined;
+    const signIn = jest.fn(() => new Promise((ok) => { finish = ok; }));
+    await mount({ signInWithPassword: signIn });
+    await fireEvent.changeText(screen.getByLabelText('Mobile number'), '9876543210');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'x');
+    const pressed = fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));   // not awaited: it only finishes when sign-in does
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Signing in…' }).props.accessibilityState.disabled).toBe(true));
+    await fireEvent.press(screen.getByRole('button', { name: 'Signing in…' }));
+    expect(signIn).toHaveBeenCalledTimes(1);
+    finish({ error: { message: 'Invalid login credentials' } });
+    await pressed;
+    await waitFor(() => expect(screen.getByText('Mobile number or password is wrong.')).toBeTruthy());
+  });
+  test('if the saved session could not be loaded, the reason is shown above the button', async () => {
+    await mount({ getSession: async () => { throw new Error('Network request failed'); } });
+    await waitFor(() => expect(screen.getByText('Network request failed')).toBeTruthy());
+  });
+  test('a "sign in as" link pre-fills that trial login', async () => {
+    jest.spyOn(links, 'asFromLocation').mockReturnValue('owner');
+    await mount({});
+    expect(screen.getByLabelText('Mobile number').props.value).toBe('9000000001');
+    expect(screen.getByLabelText('Password').props.value).not.toBe('');
+  });
+  test('the walkthrough and company links open in the browser; a link that fails is ignored', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('no app'));
+    await mount({});
+    await fireEvent.press(screen.getByRole('link', { name: 'See the walkthrough and all logins' }));
+    expect(open).toHaveBeenLastCalledWith('https://fitcheq.inraasolution.com/start/');
+    await fireEvent.press(screen.getByRole('link', { name: 'Inraa Solution' }));
+    expect(open).toHaveBeenLastCalledWith('https://inraasolution.com');
+    expect(open).toHaveBeenCalledTimes(2);
   });
 });
