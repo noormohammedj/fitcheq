@@ -10,8 +10,8 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, s
   const [focus, setFocus] = useState(false);
   return (
     <View style={[{ gap: 6 }, style]}>
-      {hideLabel ? null : <T muted small weight={600}>{label}{required ? ' *' : ''}</T>}
-      <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.faint} keyboardType={keyboardType} secureTextEntry={secure} multiline={multiline} autoComplete={autoComplete} autoCapitalize="none" autoCorrect={false}
+      {hideLabel ? null : <T muted small weight={600}>{label}</T>}
+      <TextInput accessibilityLabel={label} aria-required={required || undefined} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.faint} keyboardType={keyboardType} secureTextEntry={secure} multiline={multiline} autoComplete={autoComplete} autoCapitalize="none" autoCorrect={false}
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
         style={[s.input, multiline && { minHeight: rows ? rows * 21 + 24 : 70, textAlignVertical: 'top' }, focus && { borderColor: colors.fg }, error && { borderColor: colors.no }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
     </View>
