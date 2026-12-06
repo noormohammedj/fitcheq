@@ -77,8 +77,8 @@ export function MealRows({ S, d, editable, onSet, busyKey }: { S: MemberData; d:
               </Pressable>
             ) : <View style={[s.chk, s.chkGhost]} />}
             <View style={{ flex: 1 }}>
-              <T weight={600} style={st === 'skipped' ? s.struck : undefined}>{x.name} <T muted small>{x.time}{x.kcal ? ' · ' + x.kcal + ' kcal' : ''}</T></T>
-              <T muted style={[{ fontSize: 13.5, lineHeight: 18 }, st === 'skipped' && s.struck]}>{x.items}</T>
+              <T weight={600} style={st === 'skipped' ? s.struck : undefined}>{x.name} <T muted small weight={600}>{x.time}{x.kcal ? ' · ' + x.kcal + ' kcal' : ''}</T></T>
+              <T muted style={[{ fontSize: 13.5, lineHeight: 19 }, st === 'skipped' && s.struck]}>{x.items}</T>
             </View>
             {editable ? (
               <Pressable accessibilityRole="button" accessibilityLabel={(st === 'skipped' ? 'Skipped ' : 'Skip ') + x.name} disabled={busy} onPress={() => onSet(dk, x.id, 'skipped')} style={[s.skip, st === 'skipped' && { backgroundColor: colors.noSoft }]}>
@@ -124,7 +124,7 @@ export { adherence, inr };
 
 const s = StyleSheet.create({
   tab: { fontVariant: ['tabular-nums'] },
-  cap: { fontFamily: fw[400], fontSize: 11.5, color: colors.muted },
+  cap: { fontFamily: fw[400], fontSize: 11.5, lineHeight: 16, color: colors.muted },
   chk: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.faint, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   chkOn: { backgroundColor: colors.ok, borderColor: colors.ok },
   chkGhost: { borderStyle: 'dashed', borderColor: colors.surface2 },

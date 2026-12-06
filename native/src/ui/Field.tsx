@@ -6,11 +6,11 @@ import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { T } from './primitives';
 
-export function Field({ label, value, onChangeText, placeholder, keyboardType, secure, multiline, autoComplete, required, style, error }: { label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; keyboardType?: KeyboardTypeOptions; secure?: boolean; multiline?: boolean; autoComplete?: 'username' | 'current-password' | 'new-password' | 'off'; required?: boolean; style?: StyleProp<ViewStyle>; error?: boolean }) {
+export function Field({ label, value, onChangeText, placeholder, keyboardType, secure, multiline, autoComplete, required, style, error, hideLabel }: { label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; keyboardType?: KeyboardTypeOptions; secure?: boolean; multiline?: boolean; autoComplete?: 'username' | 'current-password' | 'new-password' | 'off'; required?: boolean; style?: StyleProp<ViewStyle>; error?: boolean; hideLabel?: boolean }) {
   const [focus, setFocus] = useState(false);
   return (
     <View style={[{ gap: 6 }, style]}>
-      <T muted small weight={600}>{label}{required ? ' *' : ''}</T>
+      {hideLabel ? null : <T muted small weight={600}>{label}{required ? ' *' : ''}</T>}
       <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.faint} keyboardType={keyboardType} secureTextEntry={secure} multiline={multiline} autoComplete={autoComplete} autoCapitalize="none" autoCorrect={false}
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
         style={[s.input, multiline && { minHeight: 70, textAlignVertical: 'top' }, focus && { borderColor: colors.fg }, error && { borderColor: colors.no }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
