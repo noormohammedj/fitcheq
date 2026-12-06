@@ -25,7 +25,7 @@ export function Button({ label, onPress, kind = 'plain', small, big, disabled, b
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} disabled={disabled || busy} onPress={onPress}
       style={({ pressed }) => [s.btn, small && s.btnSm, big && s.btnBig, { backgroundColor: bg, opacity: disabled || busy ? 0.55 : pressed ? 0.85 : 1 }, flex != null && { flex }, style]}>
-      {busy ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon name={icon} size={small ? 14 : 18} color={fg} /> : null}
+      {busy ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
       <Text style={{ fontFamily: fw[600], fontSize: big ? 16 : small ? 13 : 15, color: fg }}>{label}</Text>
     </Pressable>
   );
@@ -35,9 +35,9 @@ export function Pill({ children, tone = 'plain' }: { children: ReactNode; tone?:
   return <View style={[s.pill, { backgroundColor: toneBg[tone] }]}><Text style={{ fontFamily: fw[600], fontSize: 12, color: toneFg[tone] }}>{children}</Text></View>;
 }
 
-export function Bar({ pct, green }: { pct: number; green?: boolean }) {
+export function Bar({ pct, green, tone, flush }: { pct: number; green?: boolean; tone?: 'green' | 'amber' | 'red'; flush?: boolean }) {
   const w = Math.max(0, Math.min(100, pct));
-  return <View accessible style={s.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(w) }}><View style={{ width: `${w}%`, height: '100%', borderRadius: 99, backgroundColor: green ? colors.ok : colors.fg }} /></View>;
+  return <View accessible style={[s.bar, flush && { marginVertical: 0 }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(w) }}><View style={{ width: `${w}%`, height: '100%', borderRadius: 99, backgroundColor: tone === 'amber' ? colors.wa : tone === 'red' ? colors.no : green || tone === 'green' ? colors.ok : colors.fg }} /></View>;
 }
 
 export function Card({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: 'ok' | 'no' }) {

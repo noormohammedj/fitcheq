@@ -1,8 +1,9 @@
 // What every staff screen shares: who is signed in, whether they are the owner, and the "my clients / all members" choice.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { loadActivity, loadPeople, loadWorkouts } from '@/data/staff';
+import { loadActivity, loadPeople, loadPerf, loadWorkouts } from '@/data/staff';
 import type { Me, People, Activity, WorkoutTemplate, Person } from '@/data/types';
+import type { PerfData } from '@/lib/perf';
 import { useSession } from '@/session/Session';
 
 interface Api {
@@ -33,3 +34,4 @@ export function StaffProvider({ children }: { children: ReactNode }) {
 export const usePeople = (fresh?: boolean) => useQuery<People>({ queryKey: ['people'], queryFn: loadPeople, staleTime: fresh ? 0 : Infinity, refetchOnMount: fresh ? 'always' : true });
 export const useActivity = (fresh?: boolean) => useQuery<Activity>({ queryKey: ['activity'], queryFn: loadActivity, staleTime: fresh ? 0 : Infinity, refetchOnMount: fresh ? 'always' : true });
 export const useWorkouts = () => useQuery<WorkoutTemplate[]>({ queryKey: ['workouts'], queryFn: loadWorkouts, staleTime: Infinity });
+export const usePerf = (days: number) => useQuery<PerfData>({ queryKey: ['perf', days], queryFn: () => loadPerf(days), staleTime: 0, refetchOnMount: 'always' });

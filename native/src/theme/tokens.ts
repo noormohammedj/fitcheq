@@ -10,7 +10,8 @@ export const fonts = {
 } as const;
 
 // the same breakpoints as style.css: staff sidebar from 900 px up; narrow phone layout below 520 px
-export const breakpoints = { wide: 900, narrow: 520 } as const;
+// tables become cards below 600 px, the follow-up panel and stat rows stack below 640 px
+export const breakpoints = { wide: 900, stack: 640, table: 600, narrow: 520 } as const;
 
 // font family by CSS weight, so code can say fw[600] like the stylesheet says font-weight: 600
 export const fw = { 400: fonts.regular, 500: fonts.medium, 600: fonts.semibold, 700: fonts.bold, 800: fonts.extrabold } as const;
