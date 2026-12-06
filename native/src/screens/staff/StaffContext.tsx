@@ -2,7 +2,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadActivity, loadPeople, loadPerf, loadWorkouts } from '@/data/staff';
-import type { Me, People, Activity, WorkoutTemplate, Person } from '@/data/types';
+import { loadMemberDetail } from '@/data/memberDetail';
+import type { Me, People, Activity, WorkoutTemplate, Person, MemberDetail } from '@/data/types';
 import type { PerfData } from '@/lib/perf';
 import { useSession } from '@/session/Session';
 
@@ -35,3 +36,17 @@ export const usePeople = (fresh?: boolean) => useQuery<People>({ queryKey: ['peo
 export const useActivity = (fresh?: boolean) => useQuery<Activity>({ queryKey: ['activity'], queryFn: loadActivity, staleTime: fresh ? 0 : Infinity, refetchOnMount: fresh ? 'always' : true });
 export const useWorkouts = () => useQuery<WorkoutTemplate[]>({ queryKey: ['workouts'], queryFn: loadWorkouts, staleTime: Infinity });
 export const usePerf = (days: number) => useQuery<PerfData>({ queryKey: ['perf', days], queryFn: () => loadPerf(days), staleTime: 0, refetchOnMount: 'always' });
+
+// one member's page: everyone in the gym is reloaded first (as the web app does), then that member's own plan, ticks, weights and payments
+export const useMemberDetail = (id: string) => {
+  const qc = useQueryClient(), { isAdmin } = useStaff();
+  return useQuery<{ P: People; d: MemberDetail | null }>({
+    queryKey: ['member', id], staleTime: 0, refetchOnMount: 'always',
+    queryFn: async () => { const P = await qc.fetchQuery({ queryKey: ['people'], queryFn: loadPeople, staleTime: 0 }); return { P, d: await loadMemberDetail(P, id, isAdmin) }; },
+  });
+};
+// after a change: reload everything that could show it
+export function useRefresh() {
+  const qc = useQueryClient();
+  return () => Promise.all(['member', 'people', 'activity', 'perf'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+}
