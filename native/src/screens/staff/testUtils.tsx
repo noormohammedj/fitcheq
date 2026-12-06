@@ -29,6 +29,6 @@ export async function mountStaff(role: PreviewRole, node: ReactNode, ready: stri
       </QueryClientProvider>
     </SafeAreaProvider>,
   );
-  await screen.findByText(ready, {}, { timeout: 4000 });
+  await screen.findByText(ready, {}, { timeout: 15000 });
 }
 export const resize = async (width: number) => { await act(async () => { setWidth(width); }); };

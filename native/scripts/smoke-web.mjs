@@ -1,0 +1,148 @@
+// Smoke test for the exported web app (run `npm run export:web` first). It serves dist/, opens each role's sample-data preview in headless
+// Chrome, visits every menu item (or tab), and checks that the right page opened with its content and that nothing threw or logged an error.
+// It also reloads on a deep link to prove a page keeps its place. Nothing here reaches Supabase: sample data only.
+//
+//   npm run smoke:web                  all roles
+//   npm run smoke:web -- owner         only these roles
+//   npm run smoke:web -- --verbose     also list the passing checks
+//   DUMP=1 npm run smoke:web           print each page's visible text (to choose or debug the expected text)
+//
+// Needs Chrome, Chromium or Brave (CHROME=/path to choose one; CI=1 adds --no-sandbox). Exit code 1 if anything fails.
+import { createServer } from 'node:http';
+import { spawn, execFileSync } from 'node:child_process';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, extname, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+const args = process.argv.slice(2), verbose = args.includes('--verbose');
+const roles = args.filter((a) => !a.startsWith('--'));
+if (!roles.length) roles.push('owner', 'trainer', 'member');
+for (const r of roles) if (!['owner', 'trainer', 'member'].includes(r)) { console.error('Unknown role: ' + r); process.exit(2); }
+if (!existsSync(join(DIST, 'index.html'))) { console.error('dist/index.html is missing. Run `npm run export:web` first.'); process.exit(2); }
+
+// what each role should see: [menu label, route, text that only that page has]
+const PAGES = {
+  owner: [
+    ['Business', '/overview', 'Fees collected'], ['Members', '/members', 'Arjun Mehta'], ['Client performance', '/cperf', 'Arjun Mehta'], ['Trainer performance', '/tperf', 'Karthik Selvam'],
+    ['Trainers', '/trainers', 'Add trainer'], ['Fee plans', '/fees', 'Quarterly'], ['Gym and hours', '/gymprofile', 'Opening hours'], ['Facilities', '/facilities', 'Spin bikes'],
+    ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A'], ['Events', '/events', 'Sunday bootcamp'], ['Messages', '/messages', 'Welcome to the Prozone app'],
+  ],
+  trainer: [
+    ['Today', '/daily', 'Attendance'], ['Members', '/members', 'Arjun Mehta'], ['Client performance', '/cperf', 'Arjun Mehta'], ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A'],
+  ],
+  member: [
+    ['Today', '/today', 'Hi, Arjun'], ['Diet', '/diet', 'Your own plan from'], ['Workouts', '/workouts', 'workouts done in the last 2 weeks'], ['Progress', '/progress', 'Log today’s weight'], ['Gym', '/gym', 'Opening hours'],
+  ],
+};
+// reloading on these must keep the page, not fall back to Home
+const DEEP = { owner: ['/library', 'Full body A'], trainer: ['/library', 'Full body A'], member: ['/workouts', 'workouts done in the last 2 weeks'] };
+const BAD = ['Something went wrong', 'Unmatched Route', 'This screen doesn’t exist'];
+
+// ---------- static server for dist/ (unknown paths get index.html, as a single-page app host would) ----------
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.map': 'application/json' };
+const server = createServer(async (req, res) => {
+  try {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let file = normalize(join(DIST, p));
+    if (!file.startsWith(DIST)) { res.writeHead(403).end(); return; }
+    let body; try { body = await readFile(file); } catch { file = join(DIST, 'index.html'); body = await readFile(file); }
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(body);
+  } catch { res.writeHead(404).end('not found'); }
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const origin = 'http://127.0.0.1:' + server.address().port;
+
+// ---------- Chrome over the DevTools protocol ----------
+function findChrome() {
+  if (process.env.CHROME) return process.env.CHROME;
+  for (const n of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', 'brave-browser', 'brave']) { try { return execFileSync('which', [n], { encoding: 'utf8' }).trim(); } catch {} }
+  for (const p of ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser']) if (existsSync(p)) return p;
+  return null;
+}
+const chromeBin = findChrome();
+if (!chromeBin) { console.error('No Chrome, Chromium or Brave found. Install one or set CHROME=/path/to/browser.'); process.exit(2); }
+const profile = await mkdtemp(join(tmpdir(), 'fitcheq-smoke-'));
+const chrome = spawn(chromeBin, ['--headless=new', '--disable-gpu', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+  ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
+let cleaned = false;
+async function cleanup() {
+  if (cleaned) return; cleaned = true;
+  try { process.kill(-chrome.pid, 'SIGKILL'); } catch { try { chrome.kill('SIGKILL'); } catch {} }
+  server.close(); await new Promise((r) => setTimeout(r, 300));
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
+}
+process.on('SIGINT', async () => { await cleanup(); process.exit(130); });
+const wsUrl = await new Promise((ok, no) => {
+  let buf = ''; const t = setTimeout(() => no(new Error('Chrome did not start')), 20000);
+  chrome.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) { clearTimeout(t); ok(m[1]); } });
+  chrome.on('exit', (c) => no(new Error('Chrome exited early (code ' + c + '). ' + buf.slice(-300))));
+}).catch(async (e) => { console.error(e.message); await cleanup(); process.exit(2); });
+class CDP {
+  constructor(url) { this.id = 0; this.wait = new Map(); this.on = []; this.ws = new WebSocket(url); this.ready = new Promise((ok, no) => { this.ws.onopen = ok; this.ws.onerror = () => no(new Error('DevTools connection failed')); });
+    this.ws.onmessage = (e) => { const m = JSON.parse(e.data); const w = m.id && this.wait.get(m.id); if (w) { this.wait.delete(m.id); m.error ? w.no(new Error(m.error.message)) : w.ok(m.result); } else if (m.method) this.on.forEach((f) => f(m)); }; }
+  send(method, params = {}, sessionId) { const id = ++this.id; return new Promise((ok, no) => { this.wait.set(id, { ok, no }); this.ws.send(JSON.stringify({ id, method, params, sessionId })); }); }
+  close() { try { this.ws.close(); } catch {} }
+}
+const browser = new CDP(wsUrl); await browser.ready;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- one role ----------
+async function runRole(role) {
+  const out = [], ok = (c, m) => { out.push((c ? 'PASS ' : 'FAIL ') + m); return c; };
+  const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
+  const s = (m, p) => browser.send(m, p, sessionId);
+  const problems = [];
+  browser.on.push((m) => {
+    if (m.sessionId !== sessionId) return;
+    if (m.method === 'Runtime.exceptionThrown') problems.push('uncaught: ' + ((m.params.exceptionDetails.exception && m.params.exceptionDetails.exception.description) || m.params.exceptionDetails.text).split('\n')[0]);
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') problems.push('console.error: ' + m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 200));
+  });
+  await s('Page.enable'); await s('Runtime.enable');
+  await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  const ev = async (e) => { const r = await s('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); return r.exceptionDetails ? undefined : r.result.value; };
+  // only what a person could see: the member tabs keep visited screens mounted underneath, marked `inert`, so they are skipped
+  const text = () => ev(`(() => { const out = []; const walk = (n) => { if (n.nodeType === 3) { const t = n.nodeValue.trim(); if (t) out.push(t); return; }
+    if (n.nodeType !== 1 || n.inert || n.hidden || n.tagName === 'NOSCRIPT') return; const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return; n.childNodes.forEach(walk); };
+    walk(document.body); return out.join('\\n'); })()`);
+  const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn().catch(() => false)) return true; await sleep(120); } return false; };
+  const has = (t) => async () => ((await text()) || '').includes(t);
+  const click = (label) => ev(`(() => { const L = ${JSON.stringify(label)}; const norm = (e) => e.innerText && e.innerText.trim() === L;
+    const e = [...document.querySelectorAll('[role=button],[role=link],[role=tab],a')].find(norm) || [...document.querySelectorAll('div,span')].find((x) => x.children.length === 0 && norm(x));
+    if (!e) return false; e.click(); return true; })()`);
+
+  await s('Page.navigate', { url: `${origin}/#preview=${role}` });
+  ok(await until(has('Sample data')), 'the app opens in sample-data mode');
+  for (const [label, route, marker] of PAGES[role]) {
+    const clicked = await click(label);
+    const shown = clicked && await until(async () => (await ev('location.pathname')) === route && ((await text()) || '').includes(marker));
+    const t = (await text()) || '';
+    if (process.env.DUMP) console.log('--- ' + role + ' ' + label + ': ' + t.replace(/\n/g, ' | ').slice(0, 900));
+    const crash = BAD.find((b) => t.includes(b));
+    ok(clicked && shown && !crash, `${label}: opens ${route} and shows “${marker}”` + (clicked ? '' : ' (menu item not found)') + (crash ? ' (crash page: ' + crash + ')' : ''));
+  }
+  const [deepRoute, deepMarker] = DEEP[role];
+  await s('Page.navigate', { url: `${origin}${deepRoute}?r=${Date.now()}#preview=${role}` });
+  ok(await until(async () => (await ev('location.pathname')) === deepRoute && ((await text()) || '').includes(deepMarker)), `a reload on ${deepRoute} keeps that page`);
+  ok(problems.length === 0, 'no uncaught errors or console errors' + (problems.length ? ': ' + [...new Set(problems)].slice(0, 5).join(' || ') : ''));
+  await browser.send('Target.closeTarget', { targetId }).catch(() => {});
+  return out;
+}
+
+// ---------- run ----------
+let failed = 0, passed = 0, broken = 0;
+console.log(`Browser: ${chromeBin}\nApp:     ${origin} (dist/, sample data)\n`);
+for (const role of roles) {
+  try {
+    const r = await runRole(role), f = r.filter((l) => l.startsWith('FAIL')).length;
+    console.log(`== ${role}: ${r.length - f} passed, ${f} failed`);
+    for (const line of r) if (verbose || line.startsWith('FAIL')) console.log('  ' + line);
+    passed += r.length - f; failed += f;
+  } catch (e) { console.log(`== ${role}: could not run (${e.message})`); broken++; }
+}
+console.log(`\n${passed} passed, ${failed} failed${broken ? ', ' + broken + ' role(s) could not run' : ''}`);
+browser.close(); await cleanup();
+process.exit(failed || broken ? 1 : 0);
