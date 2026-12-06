@@ -1,5 +1,4 @@
 // One member's page in the staff app: who they are, the three tabs, and the pop-ups behind the buttons. Ported from vMember() in js/staff.js.
-// The "Diet and workouts" tab follows in the next step.
 import { useState } from 'react';
 import { Pressable, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -20,22 +19,22 @@ import { colors } from '@/theme/tokens';
 import { Icon } from '@/ui/Icon';
 import { Button, Pill, T } from '@/ui/primitives';
 import { useToast } from '@/ui/Toast';
-import { Panel } from '@/ui/staff';
 import { Loaded, StaffPage } from '../StaffPage';
 import { useActivity, useMemberDetail, useRefresh, useStaff } from '../StaffContext';
 import { MembershipTab } from './MembershipTab';
+import { PlanTab } from './PlanTab';
 import { ProgressTab } from './ProgressTab';
 
 type Tab = 'plan' | 'progress' | 'membership';
 type Open = null | 'weigh' | 'pay' | 'remind' | 'reset' | 'remove' | 'missed' | 'body' | 'edit';
 const GOAL = { lose: 'Lose weight', gain: 'Gain', fit: 'Stay fit' } as const;
 
-export default function MemberPage({ id }: { id: string }) {
+export default function MemberPage({ id, day }: { id: string; day?: string }) {
   const { isAdmin, showCredentials } = useStaff();
   const router = useRouter();
   const detail = useMemberDetail(id), activity = useActivity();
   const { toast, fail } = useToast(), refresh = useRefresh();
-  const [tab, setTab] = useState<Tab>('plan'), [open, setOpen] = useState<Open>(null), [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>('plan'), [pday, setPday] = useState(day || key(today())), [open, setOpen] = useState<Open>(null), [busy, setBusy] = useState(false);
   const close = () => setOpen(null);
 
   return (
@@ -81,7 +80,7 @@ export default function MemberPage({ id }: { id: string }) {
                 </Pressable>
               ))}
             </ScrollView>
-            {showing === 'plan' ? <Panel pad><T muted>The diet and workouts tab is ported in the next step.</T></Panel> : null}
+            {showing === 'plan' ? <PlanTab d={d} day={pday} onDay={setPday} /> : null}
             {showing === 'progress' ? <ProgressTab m={m} c={c} weights={weights} onWeigh={() => setOpen('weigh')} /> : null}
             {showing === 'membership' ? <MembershipTab m={m} pays={pays} busy={busy} onPay={() => setOpen('pay')} onRemind={() => setOpen('remind')} onReset={() => setOpen('reset')} onToggle={toggleActive} onRemove={() => setOpen('remove')} /> : null}
 
