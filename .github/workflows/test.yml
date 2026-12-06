@@ -50,3 +50,31 @@ jobs:
       - name: Show the browser that will be used
         run: google-chrome --version
       - run: npm run test:e2e
+
+  # the React Native (Expo) app in native/: types, lint, component tests, then the web export opened in headless Chrome for all three roles
+  native:
+    name: React Native app (checks, tests, web build and smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: native
+    env:
+      CI: "1"                        # scripts/smoke-web.mjs adds --no-sandbox when CI is set
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test -- --ci
+      - run: npm run export:web
+      - name: Show the browser that will be used
+        run: google-chrome --version
+      - name: Open the web build as owner, trainer and member
+        run: npm run smoke:web
