@@ -134,7 +134,7 @@ a { color: var(--fg); }
 /* ---------- staff ---------- */
 .staff { display: grid; grid-template-columns: 228px 1fr; height: 100%; }
 .snav { background: var(--surface); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
-.snav .brand { padding: 0 10px; font-size: 22px; }
+.snav .brand { padding: 0 10px; font-size: 22px; border: 0; background: none; color: var(--fg); text-align: left; cursor: pointer; font-family: inherit; }
 .snav .who { padding: 6px 10px 16px; font-weight: 600; font-size: 14px; }
 .snav .who span { font-weight: 400; color: var(--muted); font-size: 12.5px; }
 .nav { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; border: 0; background: none; color: var(--muted); font-weight: 500; text-align: left; width: 100%; }
@@ -217,7 +217,7 @@ pre.cred { background: var(--surface); border-radius: 10px; padding: 12px 14px; 
   .snav { flex-direction: row; align-items: center; overflow-x: auto; padding: max(8px, env(safe-area-inset-top)) 10px 8px; border-right: 0; border-bottom: 1px solid var(--line); gap: 4px; }
   .snav .who, .navfoot { display: contents; }
   .snav .who { display: none; }
-  .snav .brand { font-size: 18px; flex: none; }
+  .snav .brand { font-size: 18px; flex: none; position: sticky; left: -10px; z-index: 2; margin-left: -10px; padding: 8px 12px 8px 10px; background: var(--surface); box-shadow: 8px 0 8px -4px var(--surface); }
   .nav { width: auto; flex: none; white-space: nowrap; padding: 8px 10px; }
   .nav .ic { display: none; }
   .smain { padding: 18px 16px 40px; }
