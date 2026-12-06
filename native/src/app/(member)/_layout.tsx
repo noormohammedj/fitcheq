@@ -17,7 +17,7 @@ export default function MemberLayout() {
       <Tabs screenOptions={{
         headerShown: false, tabBarActiveTintColor: colors.fg, tabBarInactiveTintColor: '#9a9a9f',
         tabBarLabelStyle: { fontFamily: fw[500], fontSize: 11 },
-        tabBarStyle: { backgroundColor: 'rgba(250,250,250,0.97)', borderTopColor: colors.line, borderTopWidth: 1, height: 56 + Math.max(insets.bottom - 8, 2), paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10) },
+        tabBarStyle: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: 'rgba(250,250,250,0.97)', borderTopColor: colors.line, borderTopWidth: 1, height: 56 + Math.max(insets.bottom - 8, 2), paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10) },
       }}>
         {TABS.map(([name, title, icon]) => (
           <Tabs.Screen key={name} name={name} options={{ title, tabBarIcon: ({ color }) => <Icon name={icon} size={23} color={String(color)} /> }} />
