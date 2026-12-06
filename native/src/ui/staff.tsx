@@ -47,10 +47,11 @@ export function Panel({ title, aside, right, children, pad, style }: { title?: s
   );
 }
 // a row inside a panel: the main text with a small line under it, then whatever sits on the right (.li)
-export function ListRow({ title, sub, onPress, first, off, children }: { title: string; sub?: string; onPress?: () => void; first?: boolean; off?: boolean; children?: ReactNode }) {
+export function ListRow({ title, sub, onPress, first, off, lead, children }: { title: string; sub?: string; onPress?: () => void; first?: boolean; off?: boolean; lead?: ReactNode; children?: ReactNode }) {
   const phone = useWindowDimensions().width <= breakpoints.table;
   return (
     <View style={[s.li, !first && s.liLine, phone && { flexWrap: 'wrap', rowGap: 8 }, off && { opacity: 0.5 }]}>
+      {lead}
       <View style={phone ? { flexGrow: 1, flexShrink: 1, flexBasis: '64%', minWidth: 0 } : { flex: 1, minWidth: 0 }}>
         {onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}><T weight={700}>{title}</T></Pressable> : <T weight={700}>{title}</T>}
         {sub ? <T size={12.5} muted numberOfLines={phone ? 2 : undefined}>{sub}</T> : null}

@@ -5,7 +5,7 @@ import { errorText, loadMe, signIn as doSignIn } from '@/auth/auth';
 import { asFromLocation, clearHash, previewFromLocation } from '@/lib/links';
 import { createMockClient, type PreviewRole } from '@/lib/mockClient';
 import { getClient, setClient } from '@/lib/supabase';
-import type { Me } from '@/data/types';
+import type { Gym, Me } from '@/data/types';
 
 type Status = 'loading' | 'out' | 'in';
 interface SessionApi {
@@ -13,6 +13,7 @@ interface SessionApi {
   signIn: (phone: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   startPreview: (role: PreviewRole) => Promise<void>;
+  updateGym: (patch: Partial<Gym>) => void;   // after the owner saves the gym's details, so every screen shows them without a reload
   bootError: string | null;
 }
 const Ctx = createContext<SessionApi | null>(null);
@@ -56,6 +57,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await getClient().auth.signOut(); // the SIGNED_OUT event above resets the screen
   }, [preview, qc]);
 
-  const api = useMemo(() => ({ status, me, preview, signIn, signOut, startPreview, bootError }), [status, me, preview, signIn, signOut, startPreview, bootError]);
+  const updateGym = useCallback((patch: Partial<Gym>) => setMe((m) => (m ? { ...m, gym: { ...m.gym, ...patch } } : m)), []);
+
+  const api = useMemo(() => ({ status, me, preview, signIn, signOut, startPreview, updateGym, bootError }), [status, me, preview, signIn, signOut, startPreview, updateGym, bootError]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
