@@ -8,10 +8,12 @@ export type Tone = 'ok' | 'no' | 'wa' | 'ac' | 'plain';
 const toneBg: Record<Tone, string> = { ok: colors.okSoft, no: colors.noSoft, wa: colors.waSoft, ac: colors.acSoft, plain: colors.surface2 };
 const toneFg: Record<Tone, string> = { ok: colors.ok, no: colors.no, wa: colors.wa, ac: colors.ac, plain: colors.muted };
 
-export function T({ children, style, size, weight, color, muted, small, center, numberOfLines }: { children?: ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: 400 | 500 | 600 | 700 | 800; color?: string; muted?: boolean; small?: boolean; center?: boolean; numberOfLines?: number }) {
+export function T({ children, style, size, weight, color, muted, small, center, numberOfLines, selectable }: { children?: ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: 400 | 500 | 600 | 700 | 800; color?: string; muted?: boolean; small?: boolean; center?: boolean; numberOfLines?: number; selectable?: boolean }) {
   const w = weight ?? 400;
+  // the stylesheet gives every text a line height of 1.4 x its font size; do the same, whichever way the size was set
+  const fs = StyleSheet.flatten(style)?.fontSize ?? size ?? (small ? 13 : 15);
   return (
-    <Text numberOfLines={numberOfLines} style={[s.text, { fontFamily: fw[w] }, small && s.small, muted && { color: colors.muted }, center && { textAlign: 'center' }, size != null && { fontSize: size, lineHeight: Math.round(size * 1.3) }, color != null && { color }, style]}>
+    <Text numberOfLines={numberOfLines} selectable={selectable} style={[s.text, { fontFamily: fw[w] }, small && { fontSize: 13 }, muted && { color: colors.muted }, center && { textAlign: 'center' }, size != null && { fontSize: size }, color != null && { color }, { lineHeight: Math.round(fs * 1.4) }, style]}>
       {children}
     </Text>
   );
@@ -73,18 +75,17 @@ export function Avatar({ text }: { text: string }) {
 
 const s = StyleSheet.create({
   text: { fontFamily: fw[400], fontSize: 15, lineHeight: 21, color: colors.fg },
-  small: { fontSize: 13, lineHeight: 18 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 11 },
   btnSm: { height: 32, paddingHorizontal: 12, borderRadius: 8 },
   btnBig: { height: 50, alignSelf: 'stretch' },
   pill: { alignSelf: 'flex-start', paddingVertical: 3, paddingHorizontal: 9, borderRadius: 99 },
   bar: { height: 7, borderRadius: 99, backgroundColor: colors.surface2, overflow: 'hidden', marginTop: 10, marginBottom: 6 },
   card: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 10 },
-  group: { backgroundColor: colors.surface, borderRadius: 12, overflow: 'hidden' },
+  group: { backgroundColor: colors.surface, borderRadius: 12, overflow: 'hidden', marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.surface2, marginLeft: 14, paddingLeft: 0 },
-  sec: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 24, marginBottom: 8, marginHorizontal: 4 },
-  empty: { padding: 18, backgroundColor: colors.surface, borderRadius: 12 },
+  sec: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 14, marginBottom: 8, marginHorizontal: 4 },
+  empty: { padding: 18, backgroundColor: colors.surface, borderRadius: 12, marginBottom: 10 },
   banner: { flexDirection: 'row', gap: 10, alignItems: 'center', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 12 },
   av: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
 });
