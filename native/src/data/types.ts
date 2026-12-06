@@ -38,3 +38,13 @@ export interface MemberData {
   me: Me; m: MemberRow; trainers: StaffProfile[]; meals: MemberMeal[]; logs: DietLog[]; wa: WorkoutAssignment[];
   weights: WeightLog[]; notices: Notice[]; events: GymEvent[]; fac: Facility[]; fees: FeePlan[];
 }
+
+// ---- staff app ----
+export interface Person extends MemberRow { p: Profile }          // a member joined to their profile
+export interface TrainerPerson { p: Profile; t: Partial<TrainerRow> } // a trainer or the owner, with trainer details if any
+export interface People { profiles: Profile[]; byId: Record<string, Profile>; plans: FeePlan[]; members: Person[]; trainers: TrainerPerson[] }
+export interface ActivityWorkout { member_id: string; on_date: string; status: WorkoutStatus }
+export interface ActivityLog { member_id: string; on_date: string; status: MealStatus }
+export interface ActivityNote { member_id: string; created_at: string }
+export interface Activity { wa: ActivityWorkout[]; logs: ActivityLog[]; notes: ActivityNote[] }
+export interface WorkoutTemplate { id: string; gym_id: string; name: string; focus: string | null; duration_min: number | null; exercises: Exercise[] }

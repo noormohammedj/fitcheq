@@ -1,14 +1,9 @@
-import { Page } from '@/screens/member/Page';
-import { Button, Empty } from '@/ui/primitives';
-import { useSession } from '@/session/Session';
+import { Redirect } from 'expo-router';
+import { homeFor } from '@/screens/staff/nav';
+import { useStaff } from '@/screens/staff/StaffContext';
 
-// The trainer and owner screens are ported in Phase 2.
+// the owner lands on Business, a trainer on Today
 export default function StaffHome() {
-  const { me, signOut } = useSession();
-  return (
-    <Page eyebrow={me?.profile.role === 'admin' ? 'Owner' : 'Trainer'} title={me?.profile.full_name ?? ''}>
-      <Empty>The staff screens are coming soon in the new app.</Empty>
-      <Button label="Sign out" onPress={signOut} style={{ marginTop: 16 }} />
-    </Page>
-  );
+  const { isAdmin } = useStaff();
+  return <Redirect href={homeFor(isAdmin) as never} />;
 }

@@ -1,0 +1,50 @@
+// The staff app's shared data: everyone in the gym, the last two weeks of activity, and the workout library.
+// Ported from loadPeople / loadActivity / loadWorkouts and the small helpers in js/staff.js.
+import { addDays, key, today } from '@/lib/dates';
+import type { Consistency } from '@/lib/consistency';
+import { getClient } from '@/lib/supabase';
+import { q } from '@/auth/auth';
+import type { Activity, ActivityLog, ActivityNote, ActivityWorkout, FeePlan, MemberRow, People, Profile, TrainerRow, WorkoutTemplate } from './types';
+
+export async function loadPeople(): Promise<People> {
+  const sb = getClient();
+  const [profiles, members, trainers, plans] = await Promise.all([
+    q<Profile[]>(sb.from('fq_profiles').select('*').order('full_name')),
+    q<MemberRow[]>(sb.from('fq_members').select('*')),
+    q<TrainerRow[]>(sb.from('fq_trainers').select('*')),
+    q<FeePlan[]>(sb.from('fq_fee_plans').select('*').order('months')),
+  ]);
+  const byId = Object.fromEntries(profiles.map((p) => [p.id, p]));
+  return {
+    profiles, byId, plans,
+    members: members.map((m) => ({ ...m, p: byId[m.profile_id] })).filter((m) => m.p).sort((a, b) => a.p.full_name.localeCompare(b.p.full_name)),
+    trainers: profiles.filter((p) => p.role !== 'member').map((p) => ({ p, t: trainers.find((t) => t.profile_id === p.id) || {} })),
+  };
+}
+
+// workouts and meal ticks of the last 14 days for everyone, plus "we missed you" reminders of the last week
+export async function loadActivity(): Promise<Activity> {
+  const sb = getClient(), from = key(addDays(today(), -13)), t = key(today());
+  const [wa, logs, notes] = await Promise.all([
+    q<ActivityWorkout[]>(sb.from('fq_workout_assignments').select('member_id, on_date, status').gte('on_date', from).lte('on_date', t)),
+    q<ActivityLog[]>(sb.from('fq_diet_logs').select('member_id, on_date, status').gte('on_date', from)),
+    q<ActivityNote[]>(sb.from('fq_notices').select('member_id, created_at').eq('kind', 'attendance').gte('created_at', addDays(today(), -7).toISOString())),
+  ]);
+  return { wa, logs, notes };
+}
+
+export const loadWorkouts = (): Promise<WorkoutTemplate[]> => q<WorkoutTemplate[]>(getClient().from('fq_workouts').select('*').order('name'));
+
+// ---------- small questions ----------
+export interface Seen { cls: 'ok' | 'wa' | 'no'; label: string; rank: number }
+// how recently a member came, from their consistency summary
+export function seen(c: Consistency): Seen {
+  if (c.lastDone == null) return { cls: 'no', label: 'No workout marked yet', rank: 99 };
+  if (c.daysSince === 0) return { cls: 'ok', label: 'Came today', rank: 0 };
+  if (c.daysSince === 1) return { cls: 'ok', label: 'Came yesterday', rank: 1 };
+  return { cls: (c.daysSince as number) >= 4 ? 'no' : 'wa', label: 'Not seen ' + c.daysSince + ' days', rank: c.daysSince as number };
+}
+export const first = (n: unknown): string => String(n || '').split(' ')[0];
+export const trainerName = (P: People | undefined, id: string | null | undefined): string => (P && id && P.byId[id] ? P.byId[id].full_name : '—');
+// the latest reminder sent to a member, or null
+export const remindedOn = (A: Activity, id: string): string | null => A.notes.filter((n) => n.member_id === id).map((n) => n.created_at).sort().pop() || null;
