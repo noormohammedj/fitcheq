@@ -1,35 +1,26 @@
 // Member tab 5: opening hours, membership, fee plans, trainer, events, messages, facilities, change password and sign out.
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { WDL, dayIdx, fmt, key, MO, parse, today } from '@/lib/dates';
 import { dayHours, openState, schedOf } from '@/lib/hours';
-import { inr, initials, isTrialPhone } from '@/lib/format';
+import { inr, initials } from '@/lib/format';
 import { paidState } from '@/lib/consistency';
 import { coachOf } from '@/data/member';
 import { colors, fw } from '@/theme/tokens';
-import { ChangePasswordSheet } from '@/sheets/ChangePasswordSheet';
+import { useChangePassword } from '@/sheets/useChangePassword';
 import { Avatar, Button, Group, Pill, Row, Section, T } from '@/ui/primitives';
-import { useToast } from '@/ui/Toast';
 import { useSession } from '@/session/Session';
 import { useMember } from './MemberContext';
 import { Page } from './Page';
 
 export function GymScreen() {
   const { S } = useMember();
-  const { me, preview, signOut } = useSession();
-  const { toast } = useToast();
-  const [pw, setPw] = useState(false);
+  const { signOut } = useSession();
+  const pw = useChangePassword();
   const g = S.me.gym, c = coachOf(S), p = paidState(S.m), sc = schedOf(g), st = openState(sc), td = dayIdx(today());
   const cats = [...new Set(S.fac.map((f) => f.category || 'Other'))];
   const k = (label: string, value: string, first?: boolean) => (
     <Row first={first}><T muted style={{ flex: 1 }}>{label}</T><T muted style={{ fontSize: 14, textAlign: 'right', flexShrink: 1 }} selectable>{value}</T></Row>
   );
-
-  function changePassword() {
-    if (preview) return toast('This is a preview with sample data');
-    if (isTrialPhone(me?.profile.phone)) return toast('Trial logins keep their password so everyone can use them');
-    setPw(true);
-  }
 
   return (
     <Page eyebrow={st ? st.text : g.hours || ''} eyebrowColor={st?.open ? colors.ok : undefined} title={g.name} sectionFirst={!!sc}>
@@ -139,10 +130,10 @@ export function GymScreen() {
         </>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-        <Button flex={1} label="Change password" onPress={changePassword} />
+        <Button flex={1} label="Change password" onPress={pw.start} />
         <Button flex={1} label="Sign out" onPress={() => { void signOut(); }} />
       </View>
-      {pw ? <ChangePasswordSheet onClose={() => setPw(false)} /> : null}
+      {pw.sheet}
     </Page>
   );
 }
