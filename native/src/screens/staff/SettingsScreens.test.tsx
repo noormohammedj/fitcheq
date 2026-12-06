@@ -175,6 +175,8 @@ describe('Fee plans', () => {
     const save = () => fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await type('Name', 'Student'); await type('Months', '40'); await type('Fee (₹)', '1500');
     await save(); await toastShows('Months must be between 1 and 36');
+    await type('Months', '0'); await save();                       // the old check: a plan with 0 months is refused too
+    await waitFor(() => expect(screen.getByText('Months must be between 1 and 36')).toBeTruthy());
     await type('Months', '2'); await type('Fee (₹)', '');
     await save(); await toastShows('Enter the fee');
     await type('Fee (₹)', '1500'); await fireEvent.press(screen.getByRole('checkbox', { name: 'Offer this plan to members' }));
