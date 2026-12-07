@@ -128,8 +128,8 @@ describe('Today', () => {
 
   test.each([
     ['not paid at all', { paid_until: null, fee_paise: null }, /Not paid/, /₹/],
-    ['overdue', { paid_until: iso(addDays(today(), -2)), fee_paise: null }, /Overdue 2d/, /₹/],
-    ['due within a week, with the fee', { paid_until: iso(addDays(today(), 3)), fee_paise: 280000 }, /Due in 3d · ₹2,800/, null],
+    ['overdue', { paid_until: iso(addDays(FAKE.now, -2)), fee_paise: null }, /Overdue 2d/, /₹/],
+    ['due within a week, with the fee', { paid_until: iso(addDays(FAKE.now, 3)), fee_paise: 280000 }, /Due in 3d · ₹2,800/, null],
   ])('membership banner when %s', async (_n, m, shows, hides) => {
     show({}, m);
     await mount(<TodayScreen />, 'Hi, Arjun');
