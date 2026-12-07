@@ -34,11 +34,12 @@ const ENVIRONMENTS = {
   },
 };
 
-const chosen = process.env.EXPO_PUBLIC_APP_ENV || (__DEV__ ? 'staging' : 'live');
-if (chosen !== 'live' && chosen !== 'staging') throw new Error('EXPO_PUBLIC_APP_ENV must be "staging" or "live", not "' + chosen + '"');
+const named: string = process.env.EXPO_PUBLIC_APP_ENV || (__DEV__ ? 'staging' : 'live'); // typed here: a clean checkout has no Expo types
+if (named !== 'live' && named !== 'staging') throw new Error('EXPO_PUBLIC_APP_ENV must be "staging" or "live", not "' + named + '"');
+const chosen = named as keyof typeof ENVIRONMENTS;
 
 export const CONFIG = {
-  env: chosen as 'live' | 'staging',
+  env: chosen,
   ...ENVIRONMENTS[chosen],
   loginDomain: 'login.fitcheq.inraasolution.com', // phone numbers map to <phone>@<loginDomain>
 };
