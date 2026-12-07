@@ -43,11 +43,14 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "web:live": "EXPO_PUBLIC_APP_ENV=live expo start --web --clear",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "export:web": "expo export -p web",
+    "export:web": "expo export -p web --clear",
+    "export:web:staging": "EXPO_PUBLIC_APP_ENV=staging expo export -p web --clear",
     "lint": "expo lint",
-    "smoke:web": "node scripts/smoke-web.mjs"
+    "smoke:web": "node scripts/smoke-web.mjs",
+    "staging:logins": "node scripts/staging-logins.mjs"
   },
   "private": true,
   "jest": {
