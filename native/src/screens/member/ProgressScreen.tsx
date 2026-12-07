@@ -71,7 +71,7 @@ export function ProgressScreen() {
       </Card>
       <Section title="Log today’s weight" />
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Field label="Weight in kg" value={w} onChangeText={setW} keyboardType="decimal-pad" placeholder={'e.g. ' + (S.m.current_weight || 70)} hideLabel style={{ flex: 1 }} />
+        <Field numeric label="Weight in kg" value={w} onChangeText={setW} keyboardType="decimal-pad" placeholder={'e.g. ' + (S.m.current_weight || 70)} hideLabel style={{ flex: 1 }} />
         <T muted>kg</T>
         <Button kind="dark" label="Save" busy={busy === 'w'} onPress={submitWeight} />
       </Card>
@@ -80,8 +80,8 @@ export function ProgressScreen() {
       <Section title="My goal and diet" />
       <Card style={{ gap: 14 }}>
         <View style={{ flexDirection: narrow ? 'column' : 'row', gap: narrow ? 14 : 12 }}>
-          <Field label="Target weight (kg)" value={target} onChangeText={setTarget} keyboardType="decimal-pad" style={narrow ? undefined : { flex: 1 }} />
-          <Field label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" style={narrow ? undefined : { flex: 1 }} />
+          <Field numeric label="Target weight (kg)" value={target} onChangeText={setTarget} keyboardType="decimal-pad" style={narrow ? undefined : { flex: 1 }} />
+          <Field numeric label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" style={narrow ? undefined : { flex: 1 }} />
         </View>
         <View style={{ gap: 6 }}><T muted small weight={600}>My diet</T><Segmented full label="My diet" value={diet} onChange={(v) => setDiet(v as DietType)} options={[['veg', 'Vegetarian'], ['nonveg', 'Non-veg']]} /></View>
         <SelectField label="Goal" value={goal} onChange={(v) => setGoal(v as Goal)} options={[['lose', 'Lose weight'], ['gain', 'Gain muscle / weight'], ['fit', 'Stay fit']]} />

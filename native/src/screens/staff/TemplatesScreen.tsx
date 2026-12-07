@@ -5,7 +5,7 @@ import { ScrollView, TextInput, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadTemplate, saveTemplate } from '@/data/settings';
 import { WD, WDL, addDays, fmt, key, monday, today } from '@/lib/dates';
-import { MEALS } from '@/lib/format';
+import { MEALS, digits } from '@/lib/format';
 import type { DietItem, PasteRow } from '@/lib/plan';
 import { PasteSheet } from '@/sheets/PasteSheet';
 import { colors, fw } from '@/theme/tokens';
@@ -86,7 +86,7 @@ function Editor({ ws, plan }: { ws: Date; plan: { id: string; fq_diet_items: Die
               {WD.map((_, d) => (
                 <View key={d} style={[g.cell, { flex: 1, minWidth: 150, gap: 4 }]}>
                   <TextInput accessibilityLabel={WDL[d] + ' ' + name} multiline numberOfLines={3} value={cells[cellKey(d, id)].items} onChangeText={(v) => set(d, id, 'items', v)} placeholder="Items" placeholderTextColor={colors.faint} style={g.items} />
-                  <TextInput accessibilityLabel={WDL[d] + ' ' + name + ' kcal'} keyboardType="number-pad" value={cells[cellKey(d, id)].kcal} onChangeText={(v) => set(d, id, 'kcal', v)} placeholder="kcal" placeholderTextColor={colors.faint} style={g.kcal} />
+                  <TextInput accessibilityLabel={WDL[d] + ' ' + name + ' kcal'} keyboardType="number-pad" value={cells[cellKey(d, id)].kcal} onChangeText={(v) => set(d, id, 'kcal', digits(v))} placeholder="kcal" placeholderTextColor={colors.faint} style={g.kcal} />
                 </View>
               ))}
             </View>

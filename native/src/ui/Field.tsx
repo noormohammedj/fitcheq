@@ -1,17 +1,18 @@
 // Form controls: text field, option picker (a dropdown on the web), segmented switch, and a check box.
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type KeyboardTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
+import { digits } from '@/lib/format';
 import { breakpoints, colors, fw } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { T } from './primitives';
 
-export function Field({ label, value, onChangeText, placeholder, keyboardType, secure, multiline, autoComplete, required, style, error, hideLabel, rows }: { label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; keyboardType?: KeyboardTypeOptions; secure?: boolean; multiline?: boolean; autoComplete?: 'username' | 'current-password' | 'new-password' | 'off'; required?: boolean; style?: StyleProp<ViewStyle>; error?: boolean; hideLabel?: boolean; rows?: number }) {
+export function Field({ label, value, onChangeText, placeholder, keyboardType, secure, multiline, autoComplete, required, style, error, hideLabel, rows, numeric }: { label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; keyboardType?: KeyboardTypeOptions; secure?: boolean; multiline?: boolean; autoComplete?: 'username' | 'current-password' | 'new-password' | 'off'; required?: boolean; style?: StyleProp<ViewStyle>; error?: boolean; hideLabel?: boolean; rows?: number; numeric?: boolean }) {
   const [focus, setFocus] = useState(false);
   return (
     <View style={[{ gap: 6 }, style]}>
       {hideLabel ? null : <T muted small weight={600}>{label}</T>}
-      <TextInput accessibilityLabel={label} aria-required={required || undefined} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.faint} keyboardType={keyboardType} secureTextEntry={secure} multiline={multiline} autoComplete={autoComplete} autoCapitalize="none" autoCorrect={false}
+      <TextInput accessibilityLabel={label} aria-required={required || undefined} value={value} onChangeText={numeric ? (v) => onChangeText(digits(v)) : onChangeText} placeholder={placeholder} placeholderTextColor={colors.faint} keyboardType={keyboardType} secureTextEntry={secure} multiline={multiline} autoComplete={autoComplete} autoCapitalize="none" autoCorrect={false}
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
         style={[s.input, multiline && { minHeight: rows ? rows * 21 + 24 : 70, textAlignVertical: 'top' }, focus && { borderColor: colors.fg }, error && { borderColor: colors.no }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
     </View>
@@ -31,7 +32,7 @@ export function SelectField({ label, value, options, onChange, style, hideLabel 
       {open ? (
         <Sheet title={label} onClose={() => setOpen(false)}>
           {options.map(([v, text]) => (
-            <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: v === value }} onPress={() => { onChange(v); setOpen(false); }} style={s.opt}>
+            <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: v === value }} aria-checked={v === value} onPress={() => { onChange(v); setOpen(false); }} style={s.opt}>
               <Text style={{ fontFamily: v === value ? fw[600] : fw[400], fontSize: 16, color: colors.fg, flex: 1 }}>{text}</Text>
               {v === value ? <Icon name="check" size={18} color={colors.ok} /> : null}
             </Pressable>
@@ -47,7 +48,7 @@ export function Segmented({ options, value, onChange, full, label }: { options: 
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[s.seg, full ? { alignSelf: 'stretch' } : { alignSelf: 'flex-start' }]}>
       {options.map(([v, text]) => (
-        <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)} style={[s.segBtn, full && { flex: 1 }, v === value && s.segOn]}>
+        <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: v === value }} aria-checked={v === value} onPress={() => onChange(v)} style={[s.segBtn, full && { flex: 1 }, v === value && s.segOn]}>
           <Text style={{ fontFamily: fw[600], fontSize: 13.5, color: colors.fg }}>{text}</Text>
         </Pressable>
       ))}
@@ -57,7 +58,7 @@ export function Segmented({ options, value, onChange, full, label }: { options: 
 
 export function CheckLine({ label, value, onChange, disabled }: { label: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value, disabled: !!disabled }} disabled={disabled} onPress={() => onChange(!value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: disabled ? 0.5 : 1 }}>
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value, disabled: !!disabled }} aria-checked={value} disabled={disabled} onPress={() => onChange(!value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: disabled ? 0.5 : 1 }}>
       <View style={[s.box, value && { backgroundColor: colors.fg, borderColor: colors.fg }]}>{value ? <Icon name="check" size={14} color="#fff" strokeWidth={3} /> : null}</View>
       <T>{label}</T>
     </Pressable>

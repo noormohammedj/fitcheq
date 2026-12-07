@@ -16,7 +16,7 @@ export type MealFill = Record<string, { items: string; kcal: string; protein: st
 
 function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} aria-checked={on} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
       <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: on ? colors.fg : '#c7c7cc', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>{on ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.fg }} /> : null}</View>
       <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.fg }}>{label}</Text>
     </Pressable>

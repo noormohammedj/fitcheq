@@ -1,12 +1,12 @@
 // The "Diet and workouts" tab: pick a day, edit that member's meals and workout for it, mark what was had or done, fill from a template or
 // copy the day to other days. Ported from planTab() and saveDay() in js/staff.js.
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { loadDietPlans, logOf, markMeal, markWorkout, nextMealStatus, removeAssignment, saveDay, type DayForm } from '@/data/memberPlan';
 import { first } from '@/data/staff';
 import type { MemberDetail, MealStatus } from '@/data/types';
 import { WD, WDL, addDays, dayIdx, fmt, key, parse, today } from '@/lib/dates';
-import { MEALS, num } from '@/lib/format';
+import { MEALS, num, numberProblem } from '@/lib/format';
 import { exText, type DietPlan } from '@/lib/plan';
 import { CopyDaySheet } from '@/sheets/CopyDaySheet';
 import { FillSheet, type MealFill } from '@/sheets/FillSheet';
@@ -30,6 +30,10 @@ export function PlanTab({ d, day, onDay }: { d: MemberDetail; day: string; onDay
   const { m, meals, wa } = d, t = today(), tk = key(t), dd = parse(day), { width } = useWindowDimensions();
   const [sheet, setSheet] = useState<null | 'copy' | { fill: DietPlan[] }>(null);
   const { toast } = useToast();
+  // keep the chosen day first in view, as the web app does
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null), at = useRef<Record<string, number>>({});
+  const showDay = (k: string) => { const x = at.current[k]; if (x != null) strip.current?.scrollTo({ x: Math.max(0, x - 8), animated: false }); };
+  useEffect(() => { showDay(day); }, [day]);
   const dm = meals.filter((r) => r.on_date === day), dw = wa.filter((r) => r.on_date === day);
   const kc = dm.reduce((s, x) => s + (x.kcal || 0), 0), pr = dm.reduce((s, x) => s + (x.protein_g || 0), 0);
   // the form starts again whenever what is saved for the day changes (a save, a copy or a mark), but not when only a tick changes
@@ -56,12 +60,13 @@ export function PlanTab({ d, day, onDay }: { d: MemberDetail; day: string; onDay
 
   return (
     <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 14 }} contentContainerStyle={{ gap: 6, paddingBottom: 6 }}>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 14 }} contentContainerStyle={{ gap: 6, paddingBottom: 6 }}>
         {Array.from({ length: 14 }, (_, i) => i - 3).map((i) => {
           const x = addDays(t, i), xk = key(x), nm = meals.filter((r) => r.on_date === xk).length, wk = wa.find((r) => r.on_date === xk), sel = xk === day;
           const top = xk === tk ? 'Today' : WD[dayIdx(x)];
           return (
             <Pressable key={xk} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={'Plan for ' + top + ' ' + x.getDate()} onPress={() => onDay(xk)}
+              onLayout={(e) => { at.current[xk] = e.nativeEvent.layout.x; if (sel) showDay(xk); }}
               style={{ minWidth: 84, alignItems: 'center', gap: 1, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 10, borderWidth: 1, borderColor: sel ? colors.fg : colors.line, backgroundColor: xk < tk ? colors.surface : '#fff' }}>
               <T size={11.5} weight={xk === tk ? 700 : 400} color={xk === tk ? colors.no : colors.muted}>{top}</T>
               <T size={18} weight={700}>{String(x.getDate())}</T>
@@ -108,6 +113,7 @@ function DayEditor({ d, day, form, patch, narrow, onFill, onCopy }: { d: MemberD
   const setTitle = (v: string) => patch({ title: v }), setEx = (v: string) => patch({ ex: v }), setNote = (v: string) => patch({ note: v });
 
   async function save() {
+    if (MEALS.some(([mid]) => numberProblem(ms[mid].kcal, 0) || numberProblem(ms[mid].protein, 0))) return toast('Calories and protein must be whole numbers, 0 or more', true);
     const form: DayForm = { meals: {}, title, ex, note, workoutId: wid };
     MEALS.forEach(([mid]) => { form.meals[mid] = { items: ms[mid].items, kcal: num(ms[mid].kcal), protein: num(ms[mid].protein) }; });
     setBusy(true);
@@ -143,8 +149,8 @@ function DayEditor({ d, day, form, patch, narrow, onFill, onCopy }: { d: MemberD
             </View>
             <Field label={name} hideLabel multiline rows={2} placeholder="Items and quantity" value={ms[mid].items} onChangeText={(v) => setM(mid, 'items', v)} style={{ flex: narrow ? undefined : 1 }} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Field label={name + ' kcal'} hideLabel keyboardType="number-pad" placeholder="kcal" value={ms[mid].kcal} onChangeText={(v) => setM(mid, 'kcal', v)} style={{ width: narrow ? undefined : 84, flex: narrow ? 1 : undefined }} />
-              <Field label={name + ' protein'} hideLabel keyboardType="number-pad" placeholder="protein g" value={ms[mid].protein} onChangeText={(v) => setM(mid, 'protein', v)} style={{ width: narrow ? undefined : 92, flex: narrow ? 1 : undefined }} />
+              <Field numeric label={name + ' kcal'} hideLabel keyboardType="number-pad" placeholder="kcal" value={ms[mid].kcal} onChangeText={(v) => setM(mid, 'kcal', v)} style={{ width: narrow ? undefined : 84, flex: narrow ? 1 : undefined }} />
+              <Field numeric label={name + ' protein'} hideLabel keyboardType="number-pad" placeholder="protein g" value={ms[mid].protein} onChangeText={(v) => setM(mid, 'protein', v)} style={{ width: narrow ? undefined : 92, flex: narrow ? 1 : undefined }} />
               {mark_}
             </View>
           </View>

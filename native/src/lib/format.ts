@@ -15,6 +15,14 @@ export function inr(paise: number | null | undefined): string {
 export const phone10 = (p: unknown): string => String(p ?? '').replace(/\D/g, '').slice(-10);
 export const initials = (n: unknown): string => String(n || '?').split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 export const num = (v: unknown): number | null => (v == null || v === '' ? null : Number(v));
+// The web form's number boxes only take digits, a point and a minus sign, and have a minimum, a maximum and a step (1: whole numbers only).
+export const digits = (text: string): string => text.replace(/[^0-9.-]/g, '');
+export function numberProblem(text: string | number, min = -Infinity, max = Infinity, step: 1 | 0.1 = 1): 'range' | 'step' | null {
+  if (text === '') return null;                       // whether a box may be left empty is checked by each form
+  const v = Number(text);
+  if (!Number.isFinite(v) || v < min || v > max) return 'range';
+  return Math.abs(v / step - Math.round(v / step)) > 1e-6 ? 'step' : null;
+}
 export const kg = (v: unknown): string => (v == null ? '—' : Number(v).toFixed(1) + ' kg');
 export const waLink = (phone: unknown, text: string): string => 'https://wa.me/91' + phone10(phone) + '?text=' + encodeURIComponent(text);
 // the shared trial logins keep their password and number. NOTE: this pattern stops at 9000000099, so the trial member logins

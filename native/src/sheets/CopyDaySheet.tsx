@@ -40,7 +40,7 @@ export function CopyDaySheet({ member: m, day, meals, workouts, onClose }: { mem
             {days.map((x) => {
               const k = key(x), on = picked.includes(k);
               return (
-                <Pressable key={k} accessibilityRole="checkbox" accessibilityLabel={WD[dayIdx(x)] + ' ' + x.getDate()} accessibilityState={{ checked: on }} onPress={() => toggle(k)}
+                <Pressable key={k} accessibilityRole="checkbox" accessibilityLabel={WD[dayIdx(x)] + ' ' + x.getDate()} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => toggle(k)}
                   style={{ width: '13%', minWidth: 44, flexGrow: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 9, borderWidth: 1, borderColor: on ? colors.fg : colors.line, backgroundColor: on ? colors.fg : '#fff' }}>
                   <T size={11.5} weight={500} color={on ? '#fff' : colors.muted}>{WD[dayIdx(x)]}</T>
                   <T size={15} weight={700} color={on ? '#fff' : colors.fg}>{String(x.getDate())}</T>
