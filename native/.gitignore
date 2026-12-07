@@ -30,6 +30,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# copied from the repository root by scripts/site-pages.mjs
+public/
+
 # local env files
 .env*.local
 
