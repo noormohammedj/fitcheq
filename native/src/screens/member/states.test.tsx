@@ -106,7 +106,7 @@ describe('Today', () => {
     await mount(<TodayScreen />, 'Hi, Arjun');
     markWorkoutMock.mockResolvedValueOnce(S);
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    await screen.findByText('Back to not marked');
+    await screen.findByText('Cleared');
     expect(markWorkoutMock).toHaveBeenLastCalledWith(S, 'w-today', 'assigned');
   });
   test('a skipped workout shows Skipped and pressing it puts it back to not marked', async () => {
@@ -115,7 +115,7 @@ describe('Today', () => {
     expect(screen.getAllByText('Skipped').length).toBeGreaterThan(0);
     markWorkoutMock.mockResolvedValueOnce(S);
     await fireEvent.press(screen.getByRole('button', { name: 'Skipped' }));
-    await screen.findByText('Back to not marked');
+    await screen.findByText('Cleared');
     expect(markWorkoutMock).toHaveBeenLastCalledWith(S, 'w-today', 'assigned');
   });
   test('a workout that cannot be saved shows the reason', async () => {
@@ -230,7 +230,7 @@ describe('Workouts', () => {
     await mount(<WorkoutsScreen />, 'Workouts');
     markWorkoutMock.mockResolvedValueOnce(S);
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    await screen.findByText('Back to not marked');
+    await screen.findByText('Cleared');
     expect(markWorkoutMock).toHaveBeenLastCalledWith(S, 'w-today', 'assigned');
   });
 });

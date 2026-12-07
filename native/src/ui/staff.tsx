@@ -99,7 +99,7 @@ export function WindowSwitch({ days, onChange }: { days: number; onChange: (d: n
   return (
     <View accessibilityRole="radiogroup" style={s.seg}>
       {([[7, '7 days'], [14, '14 days'], [30, '30 days']] as const).map(([d, l]) => (
-        <Pressable key={d} accessibilityRole="radio" accessibilityLabel={l} accessibilityState={{ selected: d === days }} onPress={() => onChange(d)} style={[s.segBtn, d === days && s.segOn]}>
+        <Pressable key={d} accessibilityRole="radio" accessibilityLabel={l} accessibilityState={{ selected: d === days }} aria-checked={d === days} onPress={() => onChange(d)} style={[s.segBtn, d === days && s.segOn]}>
           <T size={13.5} weight={600}>{l}</T>
         </Pressable>
       ))}
@@ -151,7 +151,7 @@ function PhoneCard<R>({ r, first, rest, onRow, off }: { r: R; first: Col<R>; res
   for (let i = 0; i < rest.length; i += 2) pairs.push([rest[i], rest[i + 1]]);
   const cell = (c: Col<R>, wrap: boolean) => (
     <View style={{ flexDirection: 'row', flexWrap: wrap ? 'wrap' : 'nowrap', alignItems: 'center' }}>
-      {c.bare ? null : <T size={13.5} muted>{(c.label ?? c.head) + ': '}</T>}{c.render(r)}
+      {c.bare ? null : <T size={13.5} muted style={{ flexShrink: 0 }}>{(c.label ?? c.head) + ': '}</T>}{c.render(r)}
     </View>
   );
   return (
@@ -159,8 +159,8 @@ function PhoneCard<R>({ r, first, rest, onRow, off }: { r: R; first: Col<R>; res
       <View>{first.render(r)}</View>
       {pairs.map(([a, b]) => (
         <View key={a.head || 'bare'} style={{ flexDirection: 'row', alignItems: 'center', columnGap: 10 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>{cell(a, true)}</View>
-          {b ? <View style={rw ? { width: rw } : undefined} onLayout={(e) => { const w = e.nativeEvent.layout.width; setRw((v) => (w > v ? w : v)); }}>{cell(b, false)}</View> : null}
+          <View style={{ flex: 1, minWidth: 122 }}>{cell(a, true)}</View>{/* room for the widest badge, as the web grid keeps */}
+          {b ? <View style={[{ flexShrink: 1 }, !!rw && { width: rw }]} onLayout={(e) => { const w = e.nativeEvent.layout.width; setRw((v) => (w > v ? w : v)); }}>{cell(b, false)}</View> : null}
         </View>
       ))}
     </Pressable>

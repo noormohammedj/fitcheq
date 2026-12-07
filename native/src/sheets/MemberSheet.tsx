@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { createMember, saveMemberEdits, type MemberDetailsInput } from '@/data/memberDetail';
 import type { People, Person } from '@/data/types';
-import { inr, num, phone10 } from '@/lib/format';
+import { inr, num, phone10, numberProblem } from '@/lib/format';
 import { genPass } from '@/lib/password';
 import { useRefresh, useStaff } from '@/screens/staff/StaffContext';
 import { DateField } from '@/ui/DateField';
@@ -15,11 +15,11 @@ import { useToast } from '@/ui/Toast';
 export const GOALS = [['lose', 'Lose weight'], ['gain', 'Gain muscle / weight'], ['fit', 'Stay fit']] as const;
 export const DIETS = [['veg', 'Vegetarian'], ['nonveg', 'Non-veg']] as const;
 // the ranges the web form allows (min and max on its number inputs)
-export const RANGES = { height: [100, 230, 'Height'], start: [20, 350, 'Starting weight'], target: [20, 350, 'Target weight'], ideal: [20, 350, 'Ideal weight'] } as const;
+export const RANGES = { height: [100, 230, 'Height', 1], start: [20, 350, 'Starting weight', 0.1], target: [20, 350, 'Target weight', 0.1], ideal: [20, 350, 'Ideal weight', 0.1] } as const;
 export function outOfRange(values: Partial<Record<keyof typeof RANGES, string>>): string | null {
   for (const k of Object.keys(values) as (keyof typeof RANGES)[]) {
-    const v = num(values[k]), [lo, hi, label] = RANGES[k];
-    if (v != null && (v < lo || v > hi)) return label + ' looks wrong';
+    const [lo, hi, label, step] = RANGES[k], problem = numberProblem(values[k] ?? '', lo, hi, step);
+    if (problem) return label + (problem === 'range' ? ' looks wrong' : step === 1 ? ' must be a whole number' : ' can have one decimal place');
   }
   return null;
 }
@@ -42,6 +42,7 @@ export function MemberSheet({ member, people: P, onClose, onRemove, onCreated }:
     if (phone10(phone).length !== 10) return toast('Enter a 10-digit mobile number', true);
     if (!edit && password.length < 8) return toast('Use at least 8 characters', true);
     const bad = outOfRange({ height, start, target }); if (bad) return toast(bad, true);
+    const feeProblem = numberProblem(fee, 0); if (feeProblem) return toast(feeProblem === 'range' ? 'Fee looks wrong' : 'Enter the fee in whole rupees', true);
     const fp = P.plans.find((x) => x.id === feePlan);
     const details: MemberDetailsInput = {
       trainer_id: trainer || null, diet_type: diet as 'veg' | 'nonveg', goal: goal as 'lose' | 'gain' | 'fit', height_cm: num(height), start_weight: num(start), target_weight: num(target),
@@ -71,11 +72,11 @@ export function MemberSheet({ member, people: P, onClose, onRemove, onCreated }:
           </View>
         )}
         <Two><SelectField label="Trainer" value={trainer} options={trainers} onChange={setTrainer} /><SelectField label="Diet" value={diet} options={DIETS} onChange={setDiet} /></Two>
-        <Two><SelectField label="Goal" value={goal} options={GOALS} onChange={setGoal} /><Field label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" /></Two>
-        <Two><Field label="Starting weight (kg)" value={start} onChangeText={setStart} keyboardType="decimal-pad" /><Field label="Target weight (kg)" value={target} onChangeText={setTarget} keyboardType="decimal-pad" /></Two>
+        <Two><SelectField label="Goal" value={goal} options={GOALS} onChange={setGoal} /><Field numeric label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" /></Two>
+        <Two><Field numeric label="Starting weight (kg)" value={start} onChangeText={setStart} keyboardType="decimal-pad" /><Field numeric label="Target weight (kg)" value={target} onChangeText={setTarget} keyboardType="decimal-pad" /></Two>
         <Two>
           <SelectField label="Fee plan" value={feePlan} options={[['', 'Custom'], ...plans.map((f) => [f.id, f.name + ' · ' + inr(f.fee_paise)] as const)]} onChange={choosePlan} />
-          <Field label="Fee (₹)" value={fee} onChangeText={setFee} keyboardType="numeric" />
+          <Field numeric label="Fee (₹)" value={fee} onChangeText={setFee} keyboardType="numeric" />
         </Two>
         <DateField label="Paid until" value={paid} onChange={setPaid} clearable />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>

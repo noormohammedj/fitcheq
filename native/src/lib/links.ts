@@ -5,5 +5,8 @@ import type { PreviewRole } from './mockClient';
 
 const hash = (): string => (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hash : '');
 export const previewFromLocation = (): PreviewRole | null => (hash().match(/preview=(owner|trainer|member)/) || [])[1] as PreviewRole | null ?? null;
-export const asFromLocation = (): string | null => (hash().match(/as=(\w+)/) || [])[1] ?? null;
+const asIn = (h: string): string | null => (h.match(/as=(\w+)/) || [])[1] ?? null;
+// also remembered from when the app loaded: it moves to /login before the sign-in screen appears, and the address loses the #as=
+const loadedWith = asIn(hash());
+export const asFromLocation = (): string | null => asIn(hash()) ?? loadedWith;
 export const clearHash = (): void => { if (Platform.OS === 'web' && typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname); };

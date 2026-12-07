@@ -1,6 +1,7 @@
 // Smoke test for the exported web app (run `npm run export:web` first). It serves dist/, opens each role's sample-data preview in headless
 // Chrome, visits every menu item (or tab), and checks that the right page opened with its content and that nothing threw or logged an error.
-// It also reloads on a deep link to prove a page keeps its place. Nothing here reaches Supabase: sample data only.
+// It also reloads on a deep link to prove a page keeps its place, checks a few layouts, and checks the #as= sign-in links.
+// Nothing here reaches Supabase: pages use sample data, and the sign-in form is filled in but never sent.
 //
 //   npm run smoke:web                  all roles
 //   npm run smoke:web -- owner         only these roles
@@ -102,6 +103,7 @@ async function runRole(role) {
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') problems.push('console.error: ' + m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 200));
   });
   await s('Page.enable'); await s('Runtime.enable');
+  await s('Network.enable'); await s('Network.setBlockedURLs', { urls: ['*supabase.co*'] });
   await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   const ev = async (e) => { const r = await s('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); return r.exceptionDetails ? undefined : r.result.value; };
   // only what a person could see: the member tabs keep visited screens mounted underneath, marked `inert`, so they are skipped
@@ -127,9 +129,50 @@ async function runRole(role) {
   const [deepRoute, deepMarker] = DEEP[role];
   await s('Page.navigate', { url: `${origin}${deepRoute}?r=${Date.now()}#preview=${role}` });
   ok(await until(async () => (await ev('location.pathname')) === deepRoute && ((await text()) || '').includes(deepMarker)), `a reload on ${deepRoute} keeps that page`);
+  await layoutChecks(role, { s, ev, ok, until, click, text });
   ok(problems.length === 0, 'no uncaught errors or console errors' + (problems.length ? ': ' + [...new Set(problems)].slice(0, 5).join(' || ') : ''));
   await browser.send('Target.closeTarget', { targetId }).catch(() => {});
   return out;
+}
+
+// what only a real browser can show: where things end up on the screen, and the walkthrough's sign-in link
+async function layoutChecks(role, { s, ev, ok, until, click, text }) {
+  const width = (w) => s('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
+  const box = (js) => ev(`(() => { const e = ${js}; if (!e) return null; const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })()`);
+  const leaf = (t) => `[...document.querySelectorAll('div,span')].find((x) => !x.children.length && x.textContent.trim() === ${JSON.stringify(t)} && x.getBoundingClientRect().height && !x.closest('[inert]'))`;
+  const show = async (path, marker) => { await s('Page.navigate', { url: `${origin}${path}?r=${Date.now()}#preview=${role}` }); await until(async () => ((await text()) || '').includes(marker)); await sleep(400); };
+
+  if (role === 'member') {
+    await show('/progress', 'Log today’s weight');
+    for (const w of [390, 1280]) {
+      await width(w);
+      await sleep(400);
+      // a name counts only if it has room to be read: it can be in the page and still be squeezed to nothing
+      const tabs = await ev(`[...document.querySelectorAll('[role=tablist] [role=tab]')].map((a) => { const icon = a.querySelector('svg').getBoundingClientRect(), label = [...a.querySelectorAll('div,span')].find((x) => !x.children.length && x.textContent.trim()).getBoundingClientRect(); return label.height >= 12 && label.top >= icon.bottom - 2 && label.bottom <= a.getBoundingClientRect().bottom + 1; })`);
+      ok(tabs?.length === 5 && tabs.every(Boolean), `at ${w} px each tab name is readable under its icon`);
+    }
+    const checked = await ev(`[...document.querySelectorAll('[role=radio]')].filter((x) => ['Vegetarian', 'Non-veg'].includes(x.textContent.trim()) && !x.closest('[inert]')).map((x) => x.getAttribute('aria-checked')).sort().join()`);
+    ok(checked === 'false,true', 'the diet choice tells screen readers which one is selected (' + checked + ')');
+  }
+  if (role === 'owner') {
+    await width(390);
+    await show('/members', 'Arjun Mehta');
+    const badge = await box(leaf('Not seen 3 days') + '?.parentElement || ' + leaf('Not seen 2 days') + '?.parentElement'), next = await box(leaf('14 days: '));
+    const label = next || await box(`[...document.querySelectorAll('div,span')].find((x) => !x.children.length && x.textContent.startsWith('14 days'))`);
+    ok(!!badge && !!label && (label.left >= badge.right - 1 || label.top >= badge.bottom - 1), 'on a phone the "14 days" label does not cover the attendance badge');
+    ok(!!label && label.bottom - label.top < 26, 'on a phone the "14 days" label stays on one line');
+    await click('Arjun Mehta');
+    await until(async () => ((await text()) || '').includes('Fill from template'));
+    await sleep(500);
+    const first = await box(`document.querySelector('[aria-label^="Plan for Today"]')`);
+    ok(!!first && first.left >= 0 && first.left < 40, 'the day strip on a member’s plan starts at Today');
+    await width(1280);
+  }
+  // signed out: the walkthrough's #as= link fills in that trial login
+  const phone = { owner: '9000000001', trainer: '9000000011', member: '9000000101' }[role];
+  await s('Page.navigate', { url: 'about:blank' });
+  await s('Page.navigate', { url: `${origin}/#as=${role}` });
+  ok(await until(async () => (await ev(`document.querySelector('input[aria-label="Mobile number"]')?.value`)) === phone && !!(await ev(`document.querySelector('input[type=password]')?.value`))), `the #as=${role} link fills in the sign-in form`);
 }
 
 // ---------- run ----------

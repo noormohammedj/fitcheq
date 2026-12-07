@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { createTrainer, saveTrainer, type TrainerDetails } from '@/data/settings';
 import type { TrainerPerson } from '@/data/types';
-import { num, phone10 } from '@/lib/format';
+import { num, phone10, numberProblem } from '@/lib/format';
 import { genPass } from '@/lib/password';
 import { useRefresh, useStaff } from '@/screens/staff/StaffContext';
 import { Field, Two } from '@/ui/Field';
@@ -23,7 +23,7 @@ export function TrainerSheet({ trainer, onClose }: { trainer?: TrainerPerson; on
     if (phone10(phone).length !== 10) return toast('Enter a 10-digit mobile number', true);
     if (!x && password.length < 8) return toast('Use at least 8 characters', true);
     const years = num(exp);
-    if (years != null && (years < 0 || years > 60)) return toast('Experience looks wrong', true);
+    const problem = numberProblem(exp, 0, 60); if (problem) return toast(problem === 'range' ? 'Experience looks wrong' : 'Experience must be a whole number', true);
     const details: TrainerDetails = { speciality: speciality || null, experience_years: years, certifications: certs || null, slots: slots || null, bio: bio || null };
     setBusy(true);
     try {
@@ -43,7 +43,7 @@ export function TrainerSheet({ trainer, onClose }: { trainer?: TrainerPerson; on
       <View style={{ gap: 14, marginTop: 6 }}>
         <Two><Field label="Full name" value={name} onChangeText={setName} required /><Field label="Mobile number (login)" value={phone} onChangeText={setPhone} keyboardType="number-pad" placeholder="10 digits" required /></Two>
         {x ? null : <Field label="Temporary password" value={password} onChangeText={setPassword} required />}
-        <Two><Field label="Speciality" value={speciality} onChangeText={setSpeciality} placeholder="Strength, fat loss…" /><Field label="Experience (years)" value={exp} onChangeText={setExp} keyboardType="number-pad" /></Two>
+        <Two><Field label="Speciality" value={speciality} onChangeText={setSpeciality} placeholder="Strength, fat loss…" /><Field numeric label="Experience (years)" value={exp} onChangeText={setExp} keyboardType="number-pad" /></Two>
         <Field label="Certifications" value={certs} onChangeText={setCerts} />
         <Field label="Floor hours" value={slots} onChangeText={setSlots} placeholder="6–10 am, 5–9 pm" />
         <Field label="Short bio" value={bio} onChangeText={setBio} multiline rows={2} />
