@@ -72,7 +72,7 @@ export function MealRows({ S, d, editable, onSet, busyKey }: { S: MemberData; d:
         return (
           <Row key={x.id} first={i === 0}>
             {editable ? (
-              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: st === 'done', disabled: busy }} accessibilityLabel={'I had ' + x.name} disabled={busy} onPress={() => onSet(dk, x.id, 'done')} style={[s.chk, st === 'done' && s.chkOn]}>
+              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: st === 'done', disabled: busy }} aria-checked={st === 'done'} accessibilityLabel={'I had ' + x.name} disabled={busy} onPress={() => onSet(dk, x.id, 'done')} style={[s.chk, st === 'done' && s.chkOn]}>
                 {st === 'done' ? <Icon name="check" size={16} color="#fff" strokeWidth={3} /> : null}
               </Pressable>
             ) : <View style={[s.chk, s.chkGhost]} />}

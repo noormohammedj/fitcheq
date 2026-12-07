@@ -29,9 +29,9 @@ export function BodySheet({ member: m, onClose }: { member: Person; onClose: () 
   return (
     <Sheet title={'Body and goal · ' + m.p.full_name} onClose={onClose}>
       <View style={{ gap: 14, marginTop: 6 }}>
-        <Two><Field label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" /><SelectField label="Goal" value={goal} options={GOALS} onChange={setGoal} /></Two>
-        <Two><Field label="Starting weight (kg)" value={start} onChangeText={setStart} keyboardType="decimal-pad" /><Field label="Target weight (kg)" value={target} onChangeText={setTarget} keyboardType="decimal-pad" /></Two>
-        <Two><Field label="Ideal weight (kg)" value={ideal} onChangeText={setIdeal} keyboardType="decimal-pad" placeholder={id ? 'Auto: ' + id.w : 'Auto from height'} /><SelectField label="Diet" value={diet} options={DIETS} onChange={setDiet} /></Two>
+        <Two><Field numeric label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" /><SelectField label="Goal" value={goal} options={GOALS} onChange={setGoal} /></Two>
+        <Two><Field numeric label="Starting weight (kg)" value={start} onChangeText={setStart} keyboardType="decimal-pad" /><Field numeric label="Target weight (kg)" value={target} onChangeText={setTarget} keyboardType="decimal-pad" /></Two>
+        <Two><Field numeric label="Ideal weight (kg)" value={ideal} onChangeText={setIdeal} keyboardType="decimal-pad" placeholder={id ? 'Auto: ' + id.w : 'Auto from height'} /><SelectField label="Diet" value={diet} options={DIETS} onChange={setDiet} /></Two>
         <T muted small>Leave ideal weight empty to use the healthy range for the member’s height.</T>
         <Button kind="dark" label="Save" busy={busy} onPress={save} />
       </View>

@@ -35,7 +35,7 @@ export function TodayScreen() {
   }
   async function onWorkout(id: string, v: 'assigned' | 'done' | 'skipped') {
     setBusy(id);
-    try { update(await markWorkout(S, id, v)); toast(v === 'done' ? 'Workout done. Well played.' : v === 'skipped' ? 'Marked as skipped' : 'Back to not marked'); } catch (e) { fail(e); } finally { setBusy(null); }
+    try { update(await markWorkout(S, id, v)); toast(v === 'done' ? 'Workout done. Well played.' : v === 'skipped' ? 'Marked as skipped' : 'Cleared'); } catch (e) { fail(e); } finally { setBusy(null); }
   }
 
   return (

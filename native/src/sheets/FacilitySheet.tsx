@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { deleteFacility, saveFacility } from '@/data/settings';
 import type { Facility } from '@/data/types';
-import { num } from '@/lib/format';
+import { num, numberProblem } from '@/lib/format';
 import { useStaff } from '@/screens/staff/StaffContext';
 import { Field, SelectField, Two } from '@/ui/Field';
 import { Sheet } from '@/ui/Sheet';
@@ -19,8 +19,8 @@ export function FacilitySheet({ facility: f, onClose, onChanged }: { facility?: 
 
   async function save() {
     if (!name.trim()) return toast('Enter the name', true);
+    const problem = numberProblem(quantity, 0); if (problem) return toast(problem === 'range' ? 'Quantity can’t be below 0' : 'Quantity must be a whole number', true);
     const q = num(quantity) ?? 1;
-    if (q < 0) return toast('Quantity can’t be below 0', true);
     setBusy(true);
     try { await saveFacility(me.profile.gym_id, { name, category: category || null, quantity: q, status, note: note || null }, f?.id); onClose(); toast('Saved'); onChanged(); } catch (e) { fail(e); setBusy(false); }
   }
@@ -31,7 +31,7 @@ export function FacilitySheet({ facility: f, onClose, onChanged }: { facility?: 
     <Sheet title={(f ? 'Edit' : 'Add') + ' facility'} onClose={onClose}>
       <View style={{ gap: 14, marginTop: 6 }}>
         <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Treadmill" required />
-        <Two><Field label="Category" value={category} onChangeText={setCategory} placeholder="Cardio, Strength…" /><Field label="Quantity" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" /></Two>
+        <Two><Field label="Category" value={category} onChangeText={setCategory} placeholder="Cardio, Strength…" /><Field numeric label="Quantity" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" /></Two>
         <SelectField label="Status" value={status} options={FACILITY_STATUS} onChange={setStatus} />
         <Field label="Note for members" value={note} onChangeText={setNote} />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>

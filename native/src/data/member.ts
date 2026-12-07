@@ -1,6 +1,6 @@
 // The member app's data: one loader, the small questions every screen asks about it, and the writes (meal ticks, workouts, weight, goal).
 // Ported from js/member.js with the same queries, columns and rules.
-import { MEALS, num } from '@/lib/format';
+import { MEALS, num, numberProblem } from '@/lib/format';
 import { addDays, key, monday, today } from '@/lib/dates';
 import { goalStats } from '@/lib/body';
 import { consistency } from '@/lib/consistency';
@@ -81,7 +81,8 @@ export async function markWorkout(S: MemberData, id: string, v: WorkoutStatus): 
 }
 
 export async function saveWeight(S: MemberData, weight: number): Promise<MemberData> {
-  if (!weight || weight < 20 || weight > 350) throw new Error('Enter your weight in kg');
+  if (!weight || numberProblem(weight, 20, 350, 0.1) === 'range') throw new Error('Enter your weight in kg');
+  if (numberProblem(weight, 20, 350, 0.1)) throw new Error('Weight can have one decimal place');
   const tk = key(today());
   await q(getClient().from('fq_weight_logs').upsert({ member_id: S.me.user.id, gym_id: S.me.profile.gym_id, on_date: tk, weight, recorded_by: S.me.user.id }, { onConflict: 'member_id,on_date' }));
   return { ...S, m: { ...S.m, current_weight: weight, start_weight: S.m.start_weight ?? weight }, weights: S.weights.filter((x) => x.on_date !== tk).concat({ on_date: tk, weight }) };
@@ -89,8 +90,9 @@ export async function saveWeight(S: MemberData, weight: number): Promise<MemberD
 
 export async function saveGoal(S: MemberData, f: { diet: DietType; target: string; height: string; goal: Goal }): Promise<MemberData> {
   const tw = num(f.target), h = num(f.height);
-  if (tw != null && (tw < 20 || tw > 350)) throw new Error('Target weight looks wrong');
-  if (h != null && (h < 100 || h > 230)) throw new Error('Height should be in cm, between 100 and 230');
+  const target = numberProblem(f.target, 20, 350, 0.1);
+  if (target) throw new Error(target === 'range' ? 'Target weight looks wrong' : 'Target weight can have one decimal place');
+  if (numberProblem(f.height, 100, 230)) throw new Error('Height should be in cm, between 100 and 230');
   await q(getClient().rpc('fq_update_my_goal', { p_diet_type: f.diet, p_target_weight: tw, p_goal: f.goal, p_height_cm: h }));
   return { ...S, m: { ...S.m, diet_type: f.diet, target_weight: tw ?? S.m.target_weight, goal: f.goal, height_cm: h ?? S.m.height_cm } };
 }
