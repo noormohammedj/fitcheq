@@ -16,9 +16,20 @@ npm start                   # Expo dev server for a phone (Expo Go) or an emulat
 ```
 
 Open `http://localhost:8081/#preview=owner` (or `trainer`, `member`) for **sample data, nothing is saved or sent**. This is the safe way to look around.
-Signing in with the trial logins on the sign-in screen talks to the **live Supabase project**, which is shared with another product (Plotskart);
-anything you change there is real. The settings are in `src/config.ts`; override them with `EXPO_PUBLIC_SUPABASE_URL`,
-`EXPO_PUBLIC_SUPABASE_ANON_KEY` and `EXPO_PUBLIC_APP_URL`.
+## Staging and live
+
+| How you run or build it | Supabase project |
+|---|---|
+| `npm start`, `npm run web`, `npm run android`, `npm run ios`, debug builds | **staging** |
+| EAS `development` and `preview` builds | **staging** |
+| EAS `production` builds, `npm run export:web`, local release builds | **live** (shared with Plotskart; changes are real) |
+
+To choose explicitly, set `EXPO_PUBLIC_APP_ENV=staging` or `live` (`npm run web:live`, `npm run export:web:staging`). Both sets of public
+settings are in `src/config.ts`. The sign-in screen says "(staging)" on staging.
+
+For the trial-login buttons on staging, run `npm run staging:logins` once. It copies the three passwords from `../.secrets/trial-logins.test.md`
+into `.env.development.local` (git-ignored). Only development runs read that file, so installed staging builds have no trial buttons.
+`scripts/staging-setup.mjs` (in the repository root) sets up an empty staging project.
 
 ## Check it
 
@@ -30,7 +41,10 @@ anything you change there is real. The settings are in `src/config.ts`; override
 | `npm run export:web` | Builds the web app into `dist/` |
 | `npm run smoke:web` | Opens `dist/` in headless Chrome as each role, visits every menu item, reloads on a deep link, and fails on any page error. Run `export:web` first. `DUMP=1` prints each page's visible text |
 
-The same steps run on every pull request in `.github/workflows/test.yml` (job `native`). The tests never touch Supabase.
+The same steps run on every pull request in `.github/workflows/test.yml` (job `native`). Those tests never touch Supabase.
+
+Two checks that do, run by hand only: `npm run staging:check` signs in to staging and exercises the saves and admin actions, and
+`npm run live:read` sends the app's read queries to live with every write refused.
 
 The expected values in the tests were read from the **old app** running on the same sample data, not from this app's own output, so a test that
 passes means the new screen agrees with the old one. Where the old app has a quirk that looks like a bug, the test keeps it and says so
@@ -69,5 +83,5 @@ Deliberate or unavoidable, and all small:
 - **Native builds.** `eas.json` and the bundle ids (`com.inraasolution.fitcheq`) are set, but no Android or iOS build has been made. Android can be built
   locally once the Android SDK and JDK are installed; iOS needs a Mac or an EAS cloud build, and a paid Apple Developer account to install on a phone.
 - **Replacing the old web app.** The web build is not deployed. Switching GitHub Pages over (and copying `demo/` and `start/` next to it) is a separate step.
-- **Known issues carried over unchanged.** The public trial passwords in `src/config.ts`, the trial-login pattern that misses `9000000101` to `9000000104`,
+- **Known issues carried over unchanged.** The public live trial passwords in `src/config.ts`, the trial-login pattern that misses `9000000101` to `9000000104`,
   and the Supabase rule gaps are the same as in the old app; they are tracked in the root tests and are not fixed here.

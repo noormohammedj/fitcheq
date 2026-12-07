@@ -1,4 +1,5 @@
 .DS_Store
+.secrets
 .secrets/
 supabase/.temp/
 supabase/.branches/

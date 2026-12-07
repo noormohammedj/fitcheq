@@ -50,6 +50,8 @@
     "export:web:staging": "EXPO_PUBLIC_APP_ENV=staging expo export -p web --clear",
     "lint": "expo lint",
     "smoke:web": "node scripts/smoke-web.mjs",
+    "live:read": "EXPO_PUBLIC_APP_ENV=live jest --runInBand --testMatch \"**/scripts/live-read-check.live.ts\"",
+    "staging:check": "jest --runInBand --testMatch \"**/scripts/staging-check.live.ts\"",
     "staging:logins": "node scripts/staging-logins.mjs"
   },
   "private": true,
