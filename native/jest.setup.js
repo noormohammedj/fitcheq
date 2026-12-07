@@ -3,3 +3,6 @@ jest.mock('@react-native-async-storage/async-storage', () => require('@react-nat
 
 // expo-crypto's random numbers come from the phone; in tests use Node's
 jest.mock('expo-crypto', () => ({ getRandomValues: (a) => require('node:crypto').getRandomValues(a) }));
+
+// the screen tests compare with the current web app, so they use the live settings (nothing is sent: all data is sample data)
+process.env.EXPO_PUBLIC_APP_ENV ??= 'live';
