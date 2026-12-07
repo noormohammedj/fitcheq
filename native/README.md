@@ -16,6 +16,9 @@ npm start                   # Expo dev server for a phone (Expo Go) or an emulat
 ```
 
 Open `http://localhost:8081/#preview=owner` (or `trainer`, `member`) for **sample data, nothing is saved or sent**. This is the safe way to look around.
+The walkthrough (`/start/`) and demo pages (`/demo/`) are the current site's own. `scripts/site-pages.mjs` copies them into `public/` before
+`npm run web` and the web exports, so edit them in the repository root. On staging the walkthrough lists the staging logins.
+
 ## Staging and live
 
 | How you run or build it | Supabase project |
@@ -82,6 +85,6 @@ Deliberate or unavoidable, and all small:
 
 - **Native builds.** `eas.json` and the bundle ids (`com.inraasolution.fitcheq`) are set, but no Android or iOS build has been made. Android can be built
   locally once the Android SDK and JDK are installed; iOS needs a Mac or an EAS cloud build, and a paid Apple Developer account to install on a phone.
-- **Replacing the old web app.** The web build is not deployed. Switching GitHub Pages over (and copying `demo/` and `start/` next to it) is a separate step.
+- **Replacing the old web app.** The web build is not deployed. Switching GitHub Pages over is a separate step.
 - **Known issues carried over unchanged.** The public live trial passwords in `src/config.ts`, the trial-login pattern that misses `9000000101` to `9000000104`,
   and the Supabase rule gaps are the same as in the old app; they are tracked in the root tests and are not fixed here.

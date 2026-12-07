@@ -49,6 +49,7 @@ const server = createServer(async (req, res) => {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = normalize(join(DIST, p));
     if (!file.startsWith(DIST)) { res.writeHead(403).end(); return; }
+    if (p.endsWith('/') && p !== '/') file = join(file, 'index.html'); // /start/ and /demo/ are plain pages, as a static host serves them
     let body; try { body = await readFile(file); } catch { file = join(DIST, 'index.html'); body = await readFile(file); }
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(body);
   } catch { res.writeHead(404).end('not found'); }
@@ -167,6 +168,10 @@ async function layoutChecks(role, { s, ev, ok, until, click, text }) {
     const first = await box(`document.querySelector('[aria-label^="Plan for Today"]')`);
     ok(!!first && first.left >= 0 && first.left < 40, 'the day strip on a member’s plan starts at Today');
     await width(1280);
+  }
+  if (role === 'owner') {
+    await s('Page.navigate', { url: `${origin}/start/` });
+    ok(await until(async () => (await ev(`document.querySelectorAll('a[href^="../#as="]').length`)) === 3), 'the walkthrough page at /start/ lists the three trial logins');
   }
   // signed out: the walkthrough's #as= link fills in that trial login
   const phone = { owner: '9000000001', trainer: '9000000011', member: '9000000101' }[role];
