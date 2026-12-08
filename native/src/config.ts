@@ -22,13 +22,15 @@ const ENVIRONMENTS = {
     gymLabel: 'Prozone · Dindigul', // shown on the sign-in screen
     appUrl: 'https://fitcheq.inraasolution.com', // used in the login message sent to new members
     // Shared trial logins for the Prozone demo week. They are public on purpose; their passwords cannot be changed.
-    trialAccounts: trial({ owner: 'Fit-vcy7-gvv8', trainer: 'Fit-3uq9-tf8m', member: 'Fit-6c3w-pyn4' }),
+    // The condition is settled at build time, so a staging build leaves these passwords out altogether.
+    trialAccounts: trial(process.env.EXPO_PUBLIC_APP_ENV === 'staging' ? { owner: undefined, trainer: undefined, member: undefined }
+      : { owner: 'Fit-vcy7-gvv8', trainer: 'Fit-3uq9-tf8m', member: 'Fit-6c3w-pyn4' }),
   },
   staging: {
     supabaseUrl: 'https://pjixyuqdympqjfaoqclr.supabase.co',
     supabaseAnonKey: 'sb_publishable_oY3NPj09LV_wsKum4t20tg_f8fWAssB',
     gymLabel: 'Prozone · Dindigul (staging)',
-    appUrl: 'http://localhost:8081',
+    appUrl: process.env.EXPO_PUBLIC_APP_URL || 'http://localhost:8081', // a deployed staging site passes its own address
     // Not kept in git: `npm run staging:logins` writes them to .env.development.local, which only development runs read.
     trialAccounts: trial({ owner: process.env.EXPO_PUBLIC_STAGING_OWNER_PASSWORD, trainer: process.env.EXPO_PUBLIC_STAGING_TRAINER_PASSWORD, member: process.env.EXPO_PUBLIC_STAGING_MEMBER_PASSWORD }),
   },
