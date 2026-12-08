@@ -18,6 +18,7 @@ import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+const BASE = process.env.BASE_PATH || '';   // e.g. /fitcheq, for a build made with EXPO_BASE_PATH=/fitcheq
 const args = process.argv.slice(2), verbose = args.includes('--verbose');
 const roles = args.filter((a) => !a.startsWith('--'));
 if (!roles.length) roles.push('owner', 'trainer', 'member');
@@ -46,7 +47,8 @@ const BAD = ['Something went wrong', 'Unmatched Route', 'This screen doesn’t e
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.map': 'application/json' };
 const server = createServer(async (req, res) => {
   try {
-    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (BASE) { if (!p.startsWith(BASE + '/')) { res.writeHead(404).end('outside the base path'); return; } p = p.slice(BASE.length); }
     let file = normalize(join(DIST, p));
     if (!file.startsWith(DIST)) { res.writeHead(403).end(); return; }
     if (p.endsWith('/') && p !== '/') file = join(file, 'index.html'); // /start/ and /demo/ are plain pages, as a static host serves them
@@ -55,7 +57,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404).end('not found'); }
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = 'http://127.0.0.1:' + server.address().port + BASE;
 
 // ---------- Chrome over the DevTools protocol ----------
 function findChrome() {
@@ -120,8 +122,8 @@ async function runRole(role) {
   await s('Page.navigate', { url: `${origin}/#preview=${role}` });
   ok(await until(has('Sample data')), 'the app opens in sample-data mode');
   for (const [label, route, marker] of PAGES[role]) {
-    const clicked = await click(label);
-    const shown = clicked && await until(async () => (await ev('location.pathname')) === route && ((await text()) || '').includes(marker));
+    const clicked = await until(() => click(label), 5000);   // the menu can appear a moment after the page does
+    const shown = clicked && await until(async () => (await ev('location.pathname')) === BASE + route && ((await text()) || '').includes(marker));
     const t = (await text()) || '';
     if (process.env.DUMP) console.log('--- ' + role + ' ' + label + ': ' + t.replace(/\n/g, ' | ').slice(0, 900));
     const crash = BAD.find((b) => t.includes(b));
@@ -129,7 +131,7 @@ async function runRole(role) {
   }
   const [deepRoute, deepMarker] = DEEP[role];
   await s('Page.navigate', { url: `${origin}${deepRoute}?r=${Date.now()}#preview=${role}` });
-  ok(await until(async () => (await ev('location.pathname')) === deepRoute && ((await text()) || '').includes(deepMarker)), `a reload on ${deepRoute} keeps that page`);
+  ok(await until(async () => (await ev('location.pathname')) === BASE + deepRoute && ((await text()) || '').includes(deepMarker)), `a reload on ${deepRoute} keeps that page`);
   await layoutChecks(role, { s, ev, ok, until, click, text });
   ok(problems.length === 0, 'no uncaught errors or console errors' + (problems.length ? ': ' + [...new Set(problems)].slice(0, 5).join(' || ') : ''));
   await browser.send('Target.closeTarget', { targetId }).catch(() => {});

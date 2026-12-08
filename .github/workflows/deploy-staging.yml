@@ -1,0 +1,52 @@
+# Publishes the Expo web app, with STAGING settings and no trial logins, to the GitHub Pages site of a FORK.
+# It never runs in the main repository, whose Pages site is the live one.
+# One-time setup in the fork: enable Actions; Settings > Pages > Source: "GitHub Actions";
+# Settings > Environments > github-pages: allow the branch below.
+name: Deploy staging to GitHub Pages
+on:
+  push:
+    branches: [thiru/react-native-migration]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: staging-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    name: Build and publish the staging web app
+    if: github.repository != 'noormohammedj/fitcheq'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: native
+    env:
+      CI: "1"
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: npm run export:web:staging
+        env:
+          EXPO_BASE_PATH: ${{ steps.pages.outputs.base_path }}   # "/fitcheq", or empty on a custom domain
+          EXPO_PUBLIC_APP_URL: ${{ steps.pages.outputs.base_url }}
+      - name: Let a reload on any page open the app
+        run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: native/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
