@@ -30,6 +30,12 @@ test('staging is a different project, says so on screen, and never carries the l
   expect(staging.trialAccounts.map((a) => [a.as, a.password])).toEqual([['member', 'only-member']]);
 });
 
+test('a deployed staging site passes its own address, which live ignores', () => {
+  const at = { EXPO_PUBLIC_APP_URL: 'https://someone.github.io/fitcheq' };
+  expect(load('staging', at).appUrl).toBe(at.EXPO_PUBLIC_APP_URL);
+  expect(load('live', at).appUrl).toBe('https://fitcheq.inraasolution.com');
+});
+
 test('a development run defaults to staging, and an unknown name is refused', () => {
   expect(load(undefined).env).toBe('staging');
   expect(() => load('prod')).toThrow('must be "staging" or "live"');
