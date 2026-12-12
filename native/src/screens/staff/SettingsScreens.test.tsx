@@ -103,6 +103,7 @@ describe('Trainers', () => {
     await fireEvent.press(within(card('Karthik Selvam')).getByRole('button', { name: 'Reset password' }));
     await screen.findByText('Reset password for Karthik Selvam');
     expect(screen.getByLabelText('New password').props.value).toMatch(/^Fit-[a-z0-9]{4}-[a-z0-9]{4}$/);
+    expect(screen.getByText(/Not saved yet\. Karthik Selvam’s password changes only when you tap Set password/)).toBeTruthy();
     await type('New password', 'abc');
     await fireEvent.press(screen.getByRole('button', { name: 'Set password' }));
     await toastShows('Use at least 8 characters');
