@@ -40,8 +40,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "preweb": "node scripts/site-pages.mjs",
     "web": "expo start --web",
     "preweb:live": "EXPO_PUBLIC_APP_ENV=live node scripts/site-pages.mjs",
@@ -54,6 +54,7 @@
     "export:web:staging": "EXPO_PUBLIC_APP_ENV=staging expo export -p web --clear",
     "lint": "expo lint",
     "smoke:web": "node scripts/smoke-web.mjs",
+    "e2e:maestro": "maestro test .maestro --test-output-dir=.maestro-output",
     "live:read": "EXPO_PUBLIC_APP_ENV=live jest --runInBand --testMatch \"**/scripts/live-read-check.live.ts\"",
     "staging:check": "jest --runInBand --testMatch \"**/scripts/staging-check.live.ts\"",
     "staging:logins": "node scripts/staging-logins.mjs"

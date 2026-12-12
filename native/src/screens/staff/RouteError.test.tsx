@@ -36,7 +36,7 @@ test('the page says something went wrong, logs the error, and the whole menu is 
   await mount('owner');
   await screen.findByText('Please refresh the page.');
   expect(screen.getByText('Something went wrong')).toBeTruthy(); expect(spy).toHaveBeenCalledWith(err);
-  for (const label of ['Business', 'Members', 'Fee plans', 'Gym and hours', 'Messages']) expect(screen.getByRole('button', { name: label })).toBeTruthy();
+  for (const label of ['Business', 'Members', 'Fee plans', 'Gym and hours', 'Workouts']) expect(screen.getByRole('button', { name: label })).toBeTruthy();
 });
 test('the menu still works: choosing an item navigates', async () => {
   await mount('trainer');

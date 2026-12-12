@@ -24,12 +24,12 @@ export function NavButton({ item, on, wide, onPress }: { item: NavItem; on: bool
   );
 }
 
-export function SideNav({ gym, who, items, isOn, onGo, onHome, onPassword, onSignOut }: {
-  gym: string; who: string; items: readonly NavItem[]; isOn: (name: string) => boolean;
+export function SideNav({ gym, who, items, isOn, onGo, onHome, onPassword, onSignOut, width = 228 }: {
+  width?: number; gym: string; who: string; items: readonly NavItem[]; isOn: (name: string) => boolean;
   onGo: (name: string) => void; onHome: () => void; onPassword: () => void; onSignOut: () => void;
 }) {
   return (
-    <View style={s.side}>
+    <View style={[s.side, { width }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 12, paddingTop: 18, gap: 2 }}>
         <Brand size={22} onPress={onHome} />
         <View style={{ paddingTop: 6, paddingBottom: 16, paddingHorizontal: 10 }}>

@@ -55,3 +55,6 @@ public/
 .env
 .env.*
 !.env.example
+
+# Maestro run output (screenshots, logs)
+.maestro-output/
