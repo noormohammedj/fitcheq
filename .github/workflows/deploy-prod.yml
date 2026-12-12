@@ -1,0 +1,50 @@
+# Publishes the Expo web app, with PROD settings, to https://fitcheq.inraasolution.com (the GitHub Pages site of the main repository).
+# It replaces the old plain-JS app at the site root. It runs only in the main repository, never in a fork.
+# Started by hand for now (Actions tab > Run workflow). Once the new site is checked, add `push: branches: [main]` below
+# so every merge to main publishes it.
+# One-time setup in the main repository: Settings > Pages > Source: "GitHub Actions" (keep the custom domain);
+# Settings > Environments > github-pages: allow the branch(es) it may deploy from.
+name: Deploy prod to GitHub Pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: prod-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    name: Build and publish the prod web app
+    if: github.repository == 'noormohammedj/fitcheq'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: native
+    env:
+      CI: "1"
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run export:web:prod      # custom domain, so no base path
+      - name: Keep the custom domain, and let a reload on any page open the app
+        run: |
+          cp ../CNAME dist/CNAME
+          cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: native/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

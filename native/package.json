@@ -52,6 +52,8 @@
     "export:web": "expo export -p web --clear",
     "preexport:web:staging": "EXPO_PUBLIC_APP_ENV=staging node scripts/site-pages.mjs export",
     "export:web:staging": "EXPO_PUBLIC_APP_ENV=staging expo export -p web --clear",
+    "preexport:web:prod": "EXPO_PUBLIC_APP_ENV=prod node scripts/site-pages.mjs export",
+    "export:web:prod": "EXPO_PUBLIC_APP_ENV=prod expo export -p web --clear",
     "lint": "expo lint",
     "smoke:web": "node scripts/smoke-web.mjs",
     "e2e:maestro": "maestro test .maestro --test-output-dir=.maestro-output",
