@@ -4,11 +4,13 @@
 // READ-ONLY check of the app's queries against the PROD Supabase project (shared with another product, so nothing may be written).
 // Not part of `npm test` or CI. Run it by hand:
 //   npm run prod:read                    without signing in: sends each of the app's read queries and checks the database accepts its shape
-//   PROD_SIGN_IN=1 npm run prod:read     also signs in with the three trial logins and reads as each role
+//   PROD_SIGN_IN=1 npm run prod:read     also signs in with the sample logins from .secrets/prod.trial-logins.md and reads as each role
 // Signing in is the one thing that is not purely a read: Supabase records a session and a last-sign-in time. The session is closed afterwards.
 //
 // The guard below is the safety net: only GET/HEAD on fq_ tables can leave this process (plus, with PROD_SIGN_IN, password sign-in and
 // closing that one session). Inserts, updates, deletes, database functions, Edge Functions and other products' tables are refused before sending.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { readFileSync } = require('node:fs') as { readFileSync(p: string, enc: string): string };
 import { createClient } from '@supabase/supabase-js';
 import { loadMe, signIn } from '@/auth/auth';
 import { CONFIG } from '@/config';
@@ -118,8 +120,15 @@ test('without signing in: a stranger gets no rows from any table', async () => {
   expect(calls).toHaveLength(tables.length);
 }, 60000);
 
+// The prod app has no sign-in shortcuts, so the sample logins come from .secrets/prod.trial-logins.md (git-ignored): the first owner, trainer and member rows.
+function sampleLogins() {
+  const rows = readFileSync(process.cwd() + '/../.secrets/prod.trial-logins.md', 'utf8').split('\n')           // run from native/, as npm run prod:read does
+    .map((l: string) => l.split('|').map((c) => c.trim())).filter((c: string[]) => c.length >= 5 && /^\d{10}$/.test(c[3]));
+  return (['owner', 'trainer', 'member'] as const).flatMap((as) => { const r = rows.find((c: string[]) => c[1].toLowerCase().startsWith(as)); return r ? [{ as, phone: r[3], password: r[4] }] : []; });
+}
+
 (SIGN_IN ? describe : describe.skip)('signed in with the trial logins (read only)', () => {
-  test.each(CONFIG.trialAccounts.map((a) => [a.as, a] as const))('%s', async (role, account) => {
+  test.each((SIGN_IN ? sampleLogins() : []).map((a) => [a.as, a] as const))('%s', async (role, account) => {
     const sb = client(); setClient(sb);
     try {
       await signIn(account.phone, account.password);

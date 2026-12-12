@@ -14,11 +14,11 @@ function load(env: string | undefined, vars: Record<string, string> = {}): typeo
   return config;
 }
 
-test('the prod settings and trial logins match the current web app (js/config.js)', () => {
-  const prod = load('prod');
+test('the prod settings point at the prod project and carry no sign-in shortcuts, even when staging passwords are around', () => {
+  const prod = load('prod', { EXPO_PUBLIC_STAGING_OWNER_PASSWORD: 'x', EXPO_PUBLIC_STAGING_MEMBER_PASSWORD: 'y' });
   expect(prod.supabaseUrl).toBe('https://yyrxjsqhmfoncunjurga.supabase.co');
   expect(prod.gymLabel).toBe('Prozone · Dindigul');
-  expect(prod.trialAccounts.map((a) => a.phone)).toEqual(['9000000001', '9000000011', '9000000101']);
+  expect(prod.trialAccounts).toEqual([]);
   expect(prod.loginDomain).toBe('login.fitcheq.inraasolution.com');
 });
 

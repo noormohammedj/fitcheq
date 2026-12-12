@@ -11,7 +11,7 @@ const ACCOUNTS = [
   { as: 'trainer', label: 'Trainer', name: 'Priya Raman', phone: '9000000011' },
   { as: 'member', label: 'Member', name: 'Arjun Mehta', phone: '9000000101' },
 ] as const;
-// buttons on the sign-in screen, only for the accounts whose password is known
+// sign-in shortcut buttons (staging only), for the accounts whose password is known
 const trial = (passwords: Record<Role, string | undefined>) => ACCOUNTS.flatMap((a) => { const password = passwords[a.as]; return password ? [{ ...a, password }] : []; });
 
 const ENVIRONMENTS = {
@@ -21,10 +21,8 @@ const ENVIRONMENTS = {
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5cnhqc3FobWZvbmN1bmp1cmdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3MDg1NjIsImV4cCI6MjEwODI4NDU2Mn0.pp4huY6OKrDipxBQV-hMv-Olbha8VuEGTx3NQKheUno',
     gymLabel: 'Prozone · Dindigul', // shown on the sign-in screen
     appUrl: 'https://fitcheq.inraasolution.com', // used in the login message sent to new members
-    // Shared trial logins for the Prozone demo week. They are public on purpose; their passwords cannot be changed.
-    // The condition is settled at build time, so a staging build leaves these passwords out altogether.
-    trialAccounts: trial(process.env.EXPO_PUBLIC_APP_ENV === 'staging' ? { owner: undefined, trainer: undefined, member: undefined }
-      : { owner: 'Fit-vcy7-gvv8', trainer: 'Fit-3uq9-tf8m', member: 'Fit-6c3w-pyn4' }),
+    // No sign-in shortcuts in prod: everyone signs in with the login their gym gave them. The sample logins exist only in staging.
+    trialAccounts: trial({ owner: undefined, trainer: undefined, member: undefined }),
   },
   staging: {
     supabaseUrl: 'https://pjixyuqdympqjfaoqclr.supabase.co',

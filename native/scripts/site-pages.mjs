@@ -1,4 +1,4 @@
-// Puts the current site's walkthrough (start/) and demo pages (demo/) next to the web app, so /start/ and /demo/ work here too.
+// Puts the walkthrough (start/) and demo pages (demo/) next to the web app, so /demo/ and /start/ work here too.
 // They are copied into public/ (git-ignored) before `npm run web` and the web exports; edit them in the repository root.
 // The walkthrough lists the trial logins from js/config.js, so that file is written for the environment being run:
 //   prod: the current site's own file.   staging: the staging logins, only for a development run (never into a build).
@@ -14,7 +14,7 @@ mkdirSync(out + 'js', { recursive: true });
 for (const folder of ['start', 'demo']) cpSync(root + folder, out + folder, { recursive: true });
 copyFileSync(root + 'js/sitenav.js', out + 'js/sitenav.js');
 
-if (env === 'prod') copyFileSync(root + 'js/config.js', out + 'js/config.js');
+if (env === 'prod') writeFileSync(out + 'js/config.js', '// prod has no sample logins, so the walkthrough shows none\nwindow.FQ_CONFIG = { trialAccounts: [] };\n');
 else {
   const file = fileURLToPath(new URL('../.env.development.local', import.meta.url));
   const vars = kind === 'dev' && existsSync(file) ? Object.fromEntries(readFileSync(file, 'utf8').split('\n').map((l) => l.match(/^(EXPO_PUBLIC_STAGING_\w+)=(.*)$/)).filter(Boolean).map((m) => [m[1], m[2]])) : {};
