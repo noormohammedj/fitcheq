@@ -350,3 +350,22 @@ b.click { cursor: pointer; } b.click:hover { text-decoration: underline; }
 }
 .cards.wide { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
 @media (max-width: 640px) { .cards.wide { grid-template-columns: 1fr; } }
+
+/* ---------- member on the web: the owner's frame (sidebar + wide main area) from 900 px up; phones keep the tab bar ---------- */
+.member .snav { display: none; }
+.member .mpage { min-height: 100%; }
+.mgrid > div, .mday { min-width: 0; }
+@media (min-width: 901px) {
+  .member { max-width: none; margin: 0; display: grid; grid-template-columns: 228px 1fr; grid-template-rows: 100%; height: 100%; }
+  .member > .loading { grid-column: 1 / -1; }
+  .member .snav { display: flex; }
+  .member .mtabs { display: none; }
+  .member .mscroll { padding: 26px 30px 48px; min-width: 0; }
+  .member .mpage { max-width: 1120px; }
+  .member .top { margin: 0 0 18px; }
+  .member .top h1 { font-size: 26px; letter-spacing: -0.02em; }
+  .member .mgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  .member .mgrid > div > .sec:first-child { margin-top: 0; }
+  .member .mcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 24px; align-items: start; }
+  .member .mday .sec { margin-top: 18px; }
+}

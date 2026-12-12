@@ -10,7 +10,7 @@ import { useChangePassword } from '@/sheets/useChangePassword';
 import { Avatar, Button, Group, Pill, Row, Section, T } from '@/ui/primitives';
 import { useSession } from '@/session/Session';
 import { useMember } from './MemberContext';
-import { Page } from './Page';
+import { Cols, Page } from './Page';
 
 export function GymScreen() {
   const { S } = useMember();
@@ -24,6 +24,7 @@ export function GymScreen() {
 
   return (
     <Page eyebrow={st ? st.text : g.hours || ''} eyebrowColor={st?.open ? colors.ok : undefined} title={g.name} sectionFirst={!!sc}>
+      <Cols pullLeft={!!sc} left={<>
       {sc ? (
         <>
           <Section title="Opening hours" />
@@ -76,6 +77,7 @@ export function GymScreen() {
           </Group>
         </>
       ) : null}
+      </>} pullRight right={<>
       {S.events.length ? (
         <>
           <Section title="Events" />
@@ -129,6 +131,7 @@ export function GymScreen() {
           ))}
         </>
       ) : null}
+      </>} />
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
         <Button flex={1} label="Change password" onPress={pw.start} />
         <Button flex={1} label="Sign out" onPress={() => { void signOut(); }} />

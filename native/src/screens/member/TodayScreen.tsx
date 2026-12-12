@@ -10,7 +10,7 @@ import { colors } from '@/theme/tokens';
 import { Banner, Card, Empty, Section, T } from '@/ui/primitives';
 import { useToast } from '@/ui/Toast';
 import { useMember } from './MemberContext';
-import { Page } from './Page';
+import { Cols, Page } from './Page';
 import { GoalCard, MealRows, WeekCard, WorkoutCard } from './parts';
 
 export function TodayScreen() {
@@ -43,8 +43,10 @@ export function TodayScreen() {
       {p.cls !== 'ok' ? (
         <Banner tone={p.cls} icon="bill"><T style={{ fontSize: 14, color: p.cls === 'no' ? '#8d2018' : '#7a4a05' }}>Membership: <T weight={700} style={{ fontSize: 14, color: p.cls === 'no' ? '#8d2018' : '#7a4a05' }}>{p.label}</T>{S.m.fee_paise ? ' · ' + inr(S.m.fee_paise) : ''}. Please pay at the desk.</T></Banner>
       ) : null}
+      <Cols pullRight left={<>
       <GoalCard S={S} compact onSetGoal={() => router.navigate('/progress')} />
       <WeekCard S={S} />
+      </>} right={<>
       <Section title="Today’s meals" aside={done + ' of ' + ms.length + ' had'} />
       <MealRows S={S} d={t} editable onSet={onMeal} busyKey={busy} />
       <Section title="Today’s workout" />
@@ -69,6 +71,7 @@ export function TodayScreen() {
           </Card>
         </>
       ) : null}
+      </>} />
       <View style={{ height: 4, backgroundColor: colors.bg }} />
     </Page>
   );

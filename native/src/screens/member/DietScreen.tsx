@@ -8,7 +8,7 @@ import { Segmented } from '@/ui/Field';
 import { T } from '@/ui/primitives';
 import { useToast } from '@/ui/Toast';
 import { useMember } from './MemberContext';
-import { Page } from './Page';
+import { Cols, Page } from './Page';
 import { MealRows } from './parts';
 
 export function DietScreen() {
@@ -41,6 +41,7 @@ export function DietScreen() {
 
   return (
     <Page eyebrow={'Your own plan from ' + (coachOf(S)?.full_name || 'your trainer') + ' · ' + (S.m.diet_type === 'veg' ? 'vegetarian' : 'non-veg')} title="Diet">
+      <Cols left={<>
       <Segmented value={String(week)} onChange={(v) => { setWeek(+v); setDay(+v ? 0 : dayIdx(today())); }} options={[['0', 'This week'], ['1', 'Next week']]} label="Week" />
       <View style={s.days}>
         {strip.map(({ i, di, dot, isToday }) => (
@@ -53,12 +54,14 @@ export function DietScreen() {
           </Pressable>
         ))}
       </View>
+      </>} pullRight right={<>
       <View style={s.head}>
         <T size={18} weight={700}>{key(d) === key(t) ? 'Today' : WDL[day] + ' ' + fmt(d)}</T>
         <T muted small>{[kc ? kc + ' kcal' : '', pr ? pr + ' g protein' : ''].filter(Boolean).join(' · ')}</T>
       </View>
       <MealRows S={S} d={d} editable={editable} onSet={onMeal} busyKey={busy} />
       {d > t ? <T muted small center style={{ marginTop: 8 }}>You can tick meals on the day.</T> : !editable ? <T muted small center style={{ marginTop: 8 }}>Days older than a week can’t be changed.</T> : null}
+      </>} />
     </Page>
   );
 }

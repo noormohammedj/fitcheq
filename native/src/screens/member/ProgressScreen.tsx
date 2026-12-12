@@ -14,7 +14,7 @@ import { useToast } from '@/ui/Toast';
 import { ConsistencyChart } from '@/ui/charts/ConsistencyChart';
 import { WeightChart } from '@/ui/charts/WeightChart';
 import { useMember } from './MemberContext';
-import { Page } from './Page';
+import { Cols, Page } from './Page';
 import { GoalCard } from './parts';
 
 export function ProgressScreen() {
@@ -58,6 +58,7 @@ export function ProgressScreen() {
       <T muted small center style={{ marginTop: 3, marginBottom: 13 }}>
         {id ? (id.set ? 'Ideal weight set by your trainer.' : 'Ideal weight from your height.') + (id.range ? ' Healthy range ' + id.range.lo + '–' + id.range.hi + ' kg' + (bmi ? ', your BMI is ' + bmi.toFixed(1) : '') + '.' : '') : 'Add your height below to see your ideal weight.'}
       </T>
+      <Cols left={<>
       <GoalCard S={S} />
       <Section title="This month" aside={MO[t.getMonth()]} />
       <Card>
@@ -69,6 +70,7 @@ export function ProgressScreen() {
         </View>
         <View style={{ paddingTop: 6 }}><ConsistencyChart c={consistencyOf(S, 28)} /></View>
       </Card>
+      </>} pullRight right={<>
       <Section title="Log today’s weight" />
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Field numeric label="Weight in kg" value={w} onChangeText={setW} keyboardType="decimal-pad" placeholder={'e.g. ' + (S.m.current_weight || 70)} hideLabel style={{ flex: 1 }} />
@@ -88,6 +90,7 @@ export function ProgressScreen() {
         <Button kind="dark" label="Save my goal" busy={busy === 'g'} onPress={submitGoal} />
       </Card>
       {g ? <T muted small style={{ marginTop: 12, marginHorizontal: 4 }}>Estimates use the meals you mark as had. They’re a guide, not medical advice.</T> : null}
+      </>} />
     </Page>
   );
 }

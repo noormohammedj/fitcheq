@@ -5,7 +5,7 @@ import { coachOf, markWorkout } from '@/data/member';
 import { Bar, Card, Empty, Section, T } from '@/ui/primitives';
 import { useToast } from '@/ui/Toast';
 import { useMember } from './MemberContext';
-import { Page } from './Page';
+import { Cols, Page } from './Page';
 import { WorkoutCard } from './parts';
 
 export function WorkoutsScreen() {
@@ -25,7 +25,7 @@ export function WorkoutsScreen() {
       {past.length ? (
         <Card><T><T weight={700}>{done} of {past.length}</T> workouts done in the last 2 weeks</T><Bar pct={(done / past.length) * 100} green /></Card>
       ) : null}
-      {Array.from({ length: 8 }, (_, i) => {
+      {(() => { const days = Array.from({ length: 8 }, (_, i) => {
         const d = addDays(t, i), ws = S.wa.filter((w) => w.on_date === key(d));
         return (
           <Fragment key={i}>
@@ -33,7 +33,8 @@ export function WorkoutsScreen() {
             {ws.length ? ws.map((w) => <WorkoutCard key={w.id} w={w} editable={i === 0} busy={busy === w.id} onSet={onSet} />) : <Empty slim>Rest day</Empty>}
           </Fragment>
         );
-      })}
+      });
+      return <Cols pullLeft pullRight left={days.slice(0, 4)} right={days.slice(4)} />; })()}
     </Page>
   );
 }
