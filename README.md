@@ -36,29 +36,37 @@ The Inraa Solution website embeds the demo member app from `demo/`, so keep `dem
 - `node scripts/upgrade-v2.mjs`: one-off data step after the v2 migration (hours, fee plans, member meals). Safe to re-run.
 
 ## Secrets: what exists and where it lives
-Nothing secret is committed. The real values live in the team's password manager (Bitwarden, see below), and each person keeps a local copy in `.secrets/`, which is git-ignored. This list has names only, never values.
+Nothing secret is committed. The real values live in the team's KeePassXC databases (see below), and each person keeps a local copy in `.secrets/`, which is git-ignored. This list has names only, never values.
 
 | Secret | Used for | Where it lives | Who needs it |
 | --- | --- | --- | --- |
-| `.secrets/staging.env`: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | Migrations, the admin function, onboarding, contract and staging checks | Bitwarden collection **Fitcheq staging** | The whole team |
-| `.secrets/staging.trial-logins.md` | The staging sample logins (also shown on the staging site on purpose) | **Fitcheq staging** | The whole team |
-| `.secrets/prod.env`: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN` | Prod migrations, onboarding a gym, `contract:check -- prod`, `prod:read`. The prod project is shared with Plotskart. | Bitwarden collection **Fitcheq prod** | One or two people only |
-| `.secrets/prod.trial-logins.md` | The shared Prozone sample logins (to be switched off) | **Fitcheq prod** | Same as above |
+| `.secrets/staging.env`: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | Migrations, the admin function, onboarding, contract and staging checks | KeePassXC database **fitcheq-staging.kdbx** | The whole team |
+| `.secrets/staging.trial-logins.md` | The staging sample logins (also shown on the staging site on purpose) | **fitcheq-staging.kdbx** | The whole team |
+| `.secrets/prod.env`: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN` | Prod migrations, onboarding a gym, `contract:check -- prod`, `prod:read`. The prod project is shared with Plotskart. | KeePassXC database **fitcheq-prod.kdbx** | One or two people only |
+| `.secrets/prod.trial-logins.md` | The shared Prozone sample logins (to be switched off) | **fitcheq-prod.kdbx** | Same as above |
 | `.secrets/<env>.owners/` | The login message made for each new gym owner by `onboard:owner` | Generated locally; send it to the owner, then delete it | The operator |
 | Fork repository variables `STAGING_OWNER_PASSWORD`, `STAGING_TRAINER_PASSWORD`, `STAGING_MEMBER_PASSWORD` | The staging site's sign-in buttons. They end up in the public page on purpose. | GitHub: Settings > Secrets and variables > Actions > Variables | Whoever changes the staging logins |
-| GitHub, Expo/EAS, Apple Developer, Google Play, domain registrar and DNS logins | Hosting, builds, store releases, the custom domain | Bitwarden collection **Fitcheq accounts** | Owners and admins |
+| GitHub, Expo/EAS, Apple Developer, Google Play, domain registrar and DNS logins | Hosting, builds, store releases, the custom domain | KeePassXC database **fitcheq-accounts.kdbx** | Owners and admins |
 
 The Supabase anon key and project URLs are public by design and are also written in `native/src/config.ts`. Service-role keys, access tokens and the database password are not: never put them in the app, in a commit, in chat, or in a GitHub Actions variable.
 
-**New teammate:** get added to the Bitwarden organization and the collections you need, then fill `.secrets/`:
+**How the KeePassXC databases work.** KeePassXC has no server and no per-person permissions: anyone who can open a database can read everything in it. So access is controlled by *which database* a person gets, and there is one per audience: `fitcheq-staging.kdbx` (whole team), `fitcheq-prod.kdbx` (one or two people) and `fitcheq-accounts.kdbx` (owners and admins).
+- Each database is locked with a long master password **and** a key file. Send the key file by a different route than the password (for example the file on a shared drive, the password in person or by call).
+- Share the `.kdbx` file through a private place that is not this repository: a private synced folder, Syncthing, or a cloud drive limited to those people. Never commit a `.kdbx` or key file (`.gitignore` blocks `*.kdbx` and `*.keyx`).
+- Two people editing at once creates a conflict copy. Do **Database > Merge from database** to combine them, then delete the copy. Edit one at a time where you can.
+- Each secret file is one entry, titled exactly `fitcheq staging env`, `fitcheq staging trial logins`, `fitcheq prod env` or `fitcheq prod trial logins`, with the file's text in the **Notes** field.
+
+**New teammate:** install KeePassXC (`brew install --cask keepassxc` on Mac; `sudo apt install keepassxc` or the distribution's package on Linux, which includes `keepassxc-cli`), get the database file, its key file and its password, then fill `.secrets/`:
 ```bash
 mkdir -p .secrets && chmod 700 .secrets
-export BW_SESSION="$(bw unlock --raw)"            # after `bw login` once
-bw get notes "fitcheq staging env" > .secrets/staging.env
-bw get notes "fitcheq staging trial logins" > .secrets/staging.trial-logins.md
+DB=~/path/to/fitcheq-staging.kdbx   KEY=~/path/to/fitcheq-staging.keyx
+keepassxc-cli show -q -s -a Notes -k "$KEY" "$DB" "fitcheq staging env" > .secrets/staging.env           # asks for the database password
+keepassxc-cli show -q -s -a Notes -k "$KEY" "$DB" "fitcheq staging trial logins" > .secrets/staging.trial-logins.md
 chmod 600 .secrets/*
 ```
-Each file is stored as the **notes** of one Bitwarden item, named exactly as above (`fitcheq prod env` and `fitcheq prod trial logins` for prod). When a secret changes (a rotated token, a reset password), update the Bitwarden item first, then the local file. Revoke a Supabase access token as soon as the job it was made for is done.
+(On a Mac where `keepassxc-cli` is not on the path, use `/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli`.) You can also open the entry in the app and copy its Notes. When a secret changes (a rotated token, a reset password), update the database entry first, then the local file, and tell the others to take the new copy. Revoke a Supabase access token as soon as the job it was made for is done.
+
+**When someone leaves or loses a device:** a database cannot take access back from a copy someone already has. Change that database's master password and key file, and rotate the secrets inside it (new Supabase tokens and service-role key, new passwords).
 
 ## Onboarding a gym (operator)
 A new gym and its first owner are created by you, the platform operator, with the service-role key (the admin function only works for an owner who already exists, inside their own gym). After that, the owner adds trainers and members in the app.
