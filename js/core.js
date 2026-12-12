@@ -181,15 +181,35 @@
 
   // ---------- auth ----------
   const emailFor = (phone) => phone10(phone) + '@' + CFG.loginDomain;
+  // shown on the sign-in screen when the owner has switched a login off or removed it
+  const LOGIN_OFF = 'Your login has been switched off. Please contact your gym.';
   async function signIn(phone, password) {
     const { error } = await sb.auth.signInWithPassword({ email: emailFor(phone), password });
-    if (error) throw new Error(/invalid/i.test(error.message) ? 'Mobile number or password is wrong.' : error.message);
+    if (error) throw new Error(/banned/i.test(error.message) ? LOGIN_OFF : /invalid/i.test(error.message) ? 'Mobile number or password is wrong.' : error.message);
   }
+  // "can't reach the server" is not the same as "switched off": only the first is worth a try again, and the saved login stays
+  const cannotReach = (e) => e.name === 'AuthRetryableFetchError' || e.status === 0 || (e.status || 0) >= 500;
+  // the server's answer for a person the owner switched off (banned) or removed (the user no longer exists)
+  const switchedOff = (e) => e.status === 403 || /banned|not exist|not found/i.test(e.message || '');
+  // signing out reloads the page (see index.html), so the message has to survive the reload: the sign-in screen shows it, once
+  function dropLogin() {
+    try { sessionStorage.setItem('fq_login_off', '1'); } catch (e) {}
+    return sb.auth.signOut({ scope: 'local' });
+  }
+  // The signed-in person's profile and gym, checked when the app starts. It asks the server (getUser) instead of trusting the saved copy, then reads
+  // the person's own profile row. null: nobody is signed in. Throws LOGIN_OFF (after signing out on this device) when the owner has switched the
+  // login off or removed it, and rethrows the error when the server can't be reached, so a bad connection never signs anyone out.
   async function loadMe() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return null;
+    const { error } = await sb.auth.getUser();
+    if (error) {
+      if (cannotReach(error)) throw error;
+      if (switchedOff(error)) { await dropLogin(); throw new Error(LOGIN_OFF); }
+      await sb.auth.signOut({ scope: 'local' }); return null; // an ordinary expired or invalid session: just ask them to sign in again
+    }
     const prof = await q(sb.from('fq_profiles').select('*').eq('id', session.user.id).maybeSingle());
-    if (!prof || !prof.active) { await sb.auth.signOut(); return null; }
+    if (!prof || !prof.active) { await dropLogin(); throw new Error(LOGIN_OFF); }
     const gym = await q(sb.from('fq_gyms').select('*').eq('id', prof.gym_id).single());
     window.FQ_ME = { user: session.user, profile: prof, gym };
     return window.FQ_ME;
@@ -217,5 +237,5 @@
   }
 
   window.FQX = { sb, esc, $, $$, key, parse, today, addDays, monday, dayIdx, WD, WDL, MO, fmt, inr, MEALS, phone10, initials, num, kg, ic, goalStats,
-    idealOf, bmiOf, t12, schedOf, dayHours, hoursSummary, openState, consistency, consistencyChart, waLink, isTrialPhone, toast, sheet, closeSheet, fail, busy, q, formData, field, area, select, bar, paidState, weightChart, signIn, loadMe, adminCall, changePasswordSheet, CFG };
+    idealOf, bmiOf, t12, schedOf, dayHours, hoursSummary, openState, consistency, consistencyChart, waLink, isTrialPhone, toast, sheet, closeSheet, fail, busy, q, formData, field, area, select, bar, paidState, weightChart, signIn, loadMe, adminCall, changePasswordSheet, LOGIN_OFF, CFG };
 })();

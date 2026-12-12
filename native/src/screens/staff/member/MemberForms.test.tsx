@@ -41,6 +41,7 @@ describe('Add member', () => {
     for (const l of ['Trainer', 'Diet', 'Goal', 'Fee plan']) expect(screen.getByRole('combobox', { name: l })).toBeTruthy();
     expect(screen.getByLabelText('Temporary password').props.value).toMatch(/^Fit-[a-z0-9]{4}-[a-z0-9]{4}$/);
     expect(screen.getByText('Give this to the member. They can change it in the app.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Generate another' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Remove member' })).toBeNull();
   });
 
@@ -145,7 +146,7 @@ describe('Edit member', () => {
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove member' }));
     await screen.findByText('Remove Arjun Mehta?');
-    expect(screen.getByText('Their login, plan, ticks, weights and payments are deleted. This can’t be undone.')).toBeTruthy();
+    expect(screen.getByText('Their login, plan, ticks, weights and payment history are deleted for good. This can’t be undone.')).toBeTruthy(); expect(screen.getByText('If they may come back or you need their payment history, use Switch off login instead: it stops them signing in and keeps everything.')).toBeTruthy();
   });
 });
 

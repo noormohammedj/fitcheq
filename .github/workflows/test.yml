@@ -1,5 +1,5 @@
 # Runs the automated tests on every pull request and every push to main.
-# Nothing here touches the live Supabase project: the tests use an in-memory database and the app's sample-data preview.
+# Nothing here touches the prod Supabase project: the tests use an in-memory database and the app's sample-data preview.
 name: Tests
 
 on:
@@ -32,6 +32,8 @@ jobs:
       - run: npm run test:logic
       - run: npm run test:db
       - run: npm run test:function
+      - run: npm run test:contract
+      - run: npm run test:onboard
 
   # click-through tests for owner, trainer and member in headless Chrome
   screens:

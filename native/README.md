@@ -19,25 +19,41 @@ Open `http://localhost:8081/#preview=owner` (or `trainer`, `member`) for **sampl
 The walkthrough (`/start/`) and demo pages (`/demo/`) are the current site's own. `scripts/site-pages.mjs` copies them into `public/` before
 `npm run web` and the web exports, so edit them in the repository root. On staging the walkthrough lists the staging logins.
 
-## Staging and live
+## Environments: same layout, only the files and credentials change
+
+Two environments, `staging` and `prod`. The code is the same in both; the environment name is the only switch (`EXPO_PUBLIC_APP_ENV`).
+
+| | staging | prod |
+|---|---|---|
+| Public address and key | `src/config.ts` → `staging` | `src/config.ts` → `prod` |
+| Project URL, keys, tokens (git-ignored; same variable names in both) | `.secrets/staging.env` | `.secrets/prod.env` |
+| Sample-gym logins | `.secrets/staging.trial-logins.md` | `.secrets/prod.trial-logins.md` |
+| Start / export web | `npm run web`, `npm run export:web:staging` | `npm run web:prod`, `npm run export:web` |
+| Checks | `npm run staging:check` (writes, then cleans up) | `npm run prod:read` (read only) |
+
+Rules: every script reads secrets through `scripts/lib/secrets.mjs`, which refuses a `staging.env` that mentions the prod project. Database
+changes and the Edge Function go to staging first, are tested, and only then go to prod as a separate step. `*.remote.ts` files talk to a real
+Supabase project, so they are never part of `npm test` or CI.
+
+## Staging and prod
 
 | How you run or build it | Supabase project |
 |---|---|
 | `npm start`, `npm run web`, `npm run android`, `npm run ios`, debug builds | **staging** |
 | EAS `development` and `preview` builds | **staging** |
-| EAS `production` builds, `npm run export:web`, local release builds | **live** (shared with Plotskart; changes are real) |
+| EAS `production` builds, `npm run export:web`, local release builds | **prod** (shared with Plotskart; changes are real) |
 
-To choose explicitly, set `EXPO_PUBLIC_APP_ENV=staging` or `live` (`npm run web:live`, `npm run export:web:staging`). Both sets of public
+To choose explicitly, set `EXPO_PUBLIC_APP_ENV=staging` or `prod` (`npm run web:prod`, `npm run export:web:staging`). Both sets of public
 settings are in `src/config.ts`. The sign-in screen says "(staging)" on staging.
 
-For the trial-login buttons on staging, run `npm run staging:logins` once. It copies the three passwords from `../.secrets/trial-logins.test.md`
+For the trial-login buttons on staging, run `npm run staging:logins` once. It copies the three passwords from `../.secrets/staging.trial-logins.md`
 into `.env.development.local` (git-ignored). Only development runs read that file, so installed staging builds have no trial buttons.
 `scripts/staging-setup.mjs` (in the repository root) sets up an empty staging project.
 
 ## Staging site
 
 `.github/workflows/deploy-staging.yml` publishes the web app with staging settings to the GitHub Pages site of a fork (it never runs in the
-main repository, whose Pages site is live). Merge into the fork's `staging` branch to deploy; after testing, open a PR to the live repository's `main`. The site has no trial-login buttons; give testers a login.
+main repository, whose Pages site is live). Merge into the fork's `staging` branch to deploy; after testing, open a PR to the upstream repository's `main`. The site has no trial-login buttons; give testers a login.
 
 ## Check it
 
@@ -51,13 +67,13 @@ main repository, whose Pages site is live). Merge into the fork's `staging` bran
 
 The real apps are checked with [Maestro](https://maestro.mobile.dev) flows in `.maestro/` (`member.yaml`, `trainer.yaml`, `owner.yaml`): each signs in with a trial button,
 opens every tab and menu page, checks each page's content, and signs out. They are read-only and need an installed **release** app on one running simulator or emulator
-(`npx expo run:ios --configuration Release` or `npx expo run:android --variant release`, which use the live project). Run one with
+(`npx expo run:ios --configuration Release` or `npx expo run:android --variant release`, which use the prod project). Run one with
 `maestro test .maestro/owner.yaml`, or all three with `npm run e2e:maestro` (add `--device <id>` if more than one device is running). Not part of CI.
 
 The same steps run on every pull request in `.github/workflows/test.yml` (job `native`). Those tests never touch Supabase.
 
-Two checks that do, run by hand only: `npm run staging:check` signs in to staging and exercises the saves and admin actions, and
-`npm run live:read` sends the app's read queries to live with every write refused.
+Two checks that do, run by hand only: `npm run staging:check` signs in to staging and exercises the saves, the admin actions, the login hardening and the start-up check for switched-off and removed people, and
+`npm run prod:read` sends the app's read queries to prod with every write refused.
 
 The expected values in the tests were read from the **old app** running on the same sample data, not from this app's own output, so a test that
 passes means the new screen agrees with the old one. Where the old app has a quirk that looks like a bug, the test keeps it and says so
@@ -96,5 +112,5 @@ Deliberate or unavoidable, and all small:
 - **Native builds.** `eas.json` and the bundle ids (`com.inraasolution.fitcheq`) are set, but no Android or iOS build has been made. Android can be built
   locally once the Android SDK and JDK are installed; iOS needs a Mac or an EAS cloud build, and a paid Apple Developer account to install on a phone.
 - **Replacing the old web app.** The web build is not deployed. Switching GitHub Pages over is a separate step.
-- **Known issues carried over unchanged.** The public live trial passwords in `src/config.ts`, the trial-login pattern that misses `9000000101` to `9000000104`,
+- **Known issues carried over unchanged.** The public prod trial passwords in `src/config.ts`, the trial-login pattern that misses `9000000101` to `9000000104`,
   and the Supabase rule gaps are the same as in the old app; they are tracked in the root tests and are not fixed here.

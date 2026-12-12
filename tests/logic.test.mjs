@@ -8,24 +8,27 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 // ---------- load core.js ----------
-let signInResult = { error: null }, signInArgs = null, session = null, profile = null, signedOut = 0;
+let signInResult = { error: null }, signInArgs = null, session = null, profile = null, signedOut = 0, signedOutWith, userResult = { error: null };
+const store = new Map();
 const reply = (data) => { const b = { select: () => b, eq: () => b, single: () => b, maybeSingle: () => b, then: (ok, no) => Promise.resolve(data).then(ok, no) }; return b; };
 const fakeClient = {
   auth: {
     signInWithPassword: async (a) => { signInArgs = a; return signInResult; },
     getSession: async () => ({ data: { session } }),
-    signOut: async () => { signedOut++; },
+    getUser: async () => userResult,
+    signOut: async (o) => { signedOut++; signedOutWith = o; },
   },
   from: (t) => reply(t === 'fq_profiles' ? { data: profile, error: null } : { data: { id: 'g1', name: 'Prozone' }, error: null }),
 };
 globalThis.window = { FQ_CONFIG: { supabaseUrl: 'http://x', supabaseAnonKey: 'k', loginDomain: 'login.example.test' }, FQ_MOCK_CLIENT: fakeClient };
 globalThis.document = {};
+globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 vm.runInThisContext(readFileSync(new URL('../js/core.js', import.meta.url), 'utf8'), { filename: 'js/core.js' });
 const X = globalThis.window.FQX;
 
 before(() => mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 6, 10, 0, 0) }));  // Sun 6 Dec 2026, 10:00
 after(() => mock.timers.reset());
-beforeEach(() => { signInResult = { error: null }; signInArgs = null; session = null; profile = null; signedOut = 0; });
+beforeEach(() => { signInResult = { error: null }; signInArgs = null; session = null; profile = null; signedOut = 0; signedOutWith = undefined; userResult = { error: null }; store.clear(); });
 
 const near = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
 
@@ -244,11 +247,44 @@ test('signIn gives a friendly message for a wrong password and passes other erro
   await assert.rejects(X.signIn('9876543210', 'bad'), { message: 'Network down' });
 });
 
-test('loadMe returns null without a session and signs out inactive accounts', async () => {
-  assert.equal(await X.loadMe(), null);
+test('signIn tells a switched-off login so, instead of Supabase’s “User is banned”', async () => {
+  signInResult = { error: { message: 'User is banned' } };
+  await assert.rejects(X.signIn('9876543210', 'pw'), { message: X.LOGIN_OFF });
+});
+
+test('loadMe: nobody is signed in, so it returns null and does not ask the server', async () => {
+  assert.equal(await X.loadMe(), null); assert.equal(signedOut, 0);
+});
+
+test('loadMe: a login the owner switched off, or removed, is signed out here with the switched-off message, kept for the reload', async () => {
   session = { user: { id: 'u1' } }; profile = { id: 'u1', gym_id: 'g1', role: 'member', active: false };
-  assert.equal(await X.loadMe(), null); assert.equal(signedOut, 1);
-  profile = null; assert.equal(await X.loadMe(), null);
+  await assert.rejects(X.loadMe(), { message: X.LOGIN_OFF });
+  assert.equal(signedOut, 1); assert.deepEqual(signedOutWith, { scope: 'local' }); assert.equal(store.get('fq_login_off'), '1');
+  store.clear(); profile = null;
+  await assert.rejects(X.loadMe(), { message: X.LOGIN_OFF }); assert.equal(signedOut, 2);
+});
+
+test('loadMe: the server saying the person is banned or no longer exists signs them out with the message', async () => {
+  session = { user: { id: 'u1' } };
+  userResult = { error: { message: 'User is banned', status: 403 } };
+  await assert.rejects(X.loadMe(), { message: X.LOGIN_OFF });
+  userResult = { error: { message: 'User from sub claim in JWT does not exist', status: 403 } };
+  await assert.rejects(X.loadMe(), { message: X.LOGIN_OFF });
+  assert.equal(signedOut, 2);
+});
+
+test('loadMe: an ordinary expired or invalid session just goes back to sign-in, with no message', async () => {
+  session = { user: { id: 'u1' } }; userResult = { error: { message: 'invalid JWT', status: 401 } };
+  assert.equal(await X.loadMe(), null); assert.equal(signedOut, 1); assert.equal(store.get('fq_login_off'), undefined);
+});
+
+test('loadMe: with no connection the saved login stays, so a bad network never signs anyone out', async () => {
+  session = { user: { id: 'u1' } };
+  userResult = { error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } };
+  await assert.rejects(X.loadMe(), { message: 'Failed to fetch' });
+  userResult = { error: { message: 'bad gateway', status: 502 } };
+  await assert.rejects(X.loadMe(), { message: 'bad gateway' });
+  assert.equal(signedOut, 0);
 });
 
 test('loadMe returns the profile and gym for an active account', async () => {

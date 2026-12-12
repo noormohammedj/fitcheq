@@ -1,6 +1,6 @@
 // Creates the Prozone (Dindigul) trial gym: owner, trainers, members, a week of veg and non-veg diet, workouts,
 // facilities and events, plus two weeks of history so the app looks lived-in on day one.
-// Logins are written to .secrets/trial-logins.md (never committed).
+// Logins are written to .secrets/trial-logins.md (never committed); scripts/staging-setup.mjs renames that to .secrets/staging.trial-logins.md.
 //   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed
 import { createClient } from '@supabase/supabase-js';
 import { writeFileSync, mkdirSync } from 'node:fs';

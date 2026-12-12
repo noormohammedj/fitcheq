@@ -1,13 +1,13 @@
 /**
  * @jest-environment node
  */
-// READ-ONLY check of the app's queries against the LIVE Supabase project (shared with another product, so nothing may be written).
+// READ-ONLY check of the app's queries against the PROD Supabase project (shared with another product, so nothing may be written).
 // Not part of `npm test` or CI. Run it by hand:
-//   npm run live:read                    without signing in: sends each of the app's read queries and checks the database accepts its shape
-//   LIVE_SIGN_IN=1 npm run live:read     also signs in with the three trial logins and reads as each role
+//   npm run prod:read                    without signing in: sends each of the app's read queries and checks the database accepts its shape
+//   PROD_SIGN_IN=1 npm run prod:read     also signs in with the three trial logins and reads as each role
 // Signing in is the one thing that is not purely a read: Supabase records a session and a last-sign-in time. The session is closed afterwards.
 //
-// The guard below is the safety net: only GET/HEAD on fq_ tables can leave this process (plus, with LIVE_SIGN_IN, password sign-in and
+// The guard below is the safety net: only GET/HEAD on fq_ tables can leave this process (plus, with PROD_SIGN_IN, password sign-in and
 // closing that one session). Inserts, updates, deletes, database functions, Edge Functions and other products' tables are refused before sending.
 import { createClient } from '@supabase/supabase-js';
 import { loadMe, signIn } from '@/auth/auth';
@@ -22,7 +22,7 @@ import { key, monday, today } from '@/lib/dates';
 import { setClient } from '@/lib/supabase';
 import { send } from './nodeFetch';
 
-const SIGN_IN = process.env.LIVE_SIGN_IN === '1';
+const SIGN_IN = process.env.PROD_SIGN_IN === '1';
 const ORIGIN = new URL(CONFIG.supabaseUrl).origin;
 const testRunnerFetch = globalThis.fetch;
 
@@ -72,7 +72,7 @@ test('the guard refuses every kind of write before it is sent', async () => {
   expect(calls).toHaveLength(0);                                       // nothing reached the network
 });
 
-test('without signing in: every read query matches the live database, and no rows are visible', async () => {
+test('without signing in: every read query matches the prod database, and no rows are visible', async () => {
   setClient(client());
   const sb = client();
   // a deliberately wrong column must be reported as such, otherwise this check could not spot a mistake

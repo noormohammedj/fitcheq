@@ -198,7 +198,7 @@ describe('Membership tab (owner)', () => {
     const open = async () => { await show('owner'); await tab('Membership'); await fireEvent.press(screen.getByRole('button', { name: 'Remove member' })); await screen.findByText('Remove Arjun Mehta?'); };
     test('asks first, with the web app’s warning, and Cancel leaves everything alone', async () => {
       await open();
-      expect(screen.getByText('Their login, plan, ticks, weights and payments are deleted. This can’t be undone.')).toBeTruthy();
+      expect(screen.getByText('Their login, plan, ticks, weights and payment history are deleted for good. This can’t be undone.')).toBeTruthy(); expect(screen.getByText('If they may come back or you need their payment history, use Switch off login instead: it stops them signing in and keeps everything.')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(screen.queryByText('Remove Arjun Mehta?')).toBeNull());
       expect(mockNavigate).not.toHaveBeenCalled();
