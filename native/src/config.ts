@@ -29,8 +29,10 @@ const ENVIRONMENTS = {
     supabaseAnonKey: 'sb_publishable_oY3NPj09LV_wsKum4t20tg_f8fWAssB',
     gymLabel: 'Prozone · Dindigul (staging)',
     appUrl: process.env.EXPO_PUBLIC_APP_URL || 'http://localhost:8081', // a deployed staging site passes its own address
-    // Not kept in git: `npm run staging:logins` writes them to .env.development.local, which only development runs read.
-    trialAccounts: trial({ owner: process.env.EXPO_PUBLIC_STAGING_OWNER_PASSWORD, trainer: process.env.EXPO_PUBLIC_STAGING_TRAINER_PASSWORD, member: process.env.EXPO_PUBLIC_STAGING_MEMBER_PASSWORD }),
+    // Not kept in git: `npm run staging:logins` writes them to .env.development.local for development runs; the deployed staging site gets them from CI variables.
+    // The condition is settled at build time, so a prod build leaves these passwords out altogether, even if they are set.
+    trialAccounts: trial(process.env.EXPO_PUBLIC_APP_ENV === 'prod' ? { owner: undefined, trainer: undefined, member: undefined }
+      : { owner: process.env.EXPO_PUBLIC_STAGING_OWNER_PASSWORD, trainer: process.env.EXPO_PUBLIC_STAGING_TRAINER_PASSWORD, member: process.env.EXPO_PUBLIC_STAGING_MEMBER_PASSWORD }),
   },
 };
 
