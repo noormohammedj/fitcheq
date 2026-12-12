@@ -35,6 +35,31 @@ The Inraa Solution website embeds the demo member app from `demo/`, so keep `dem
 - `node scripts/prod-check.mjs`: checks the deployed admin function and the app's data calls on the prod project as the trial logins, using an admin-issued sign-in link (no passwords). Cleans up after itself. Run by hand, not in CI.
 - `node scripts/upgrade-v2.mjs`: one-off data step after the v2 migration (hours, fee plans, member meals). Safe to re-run.
 
+## Secrets: what exists and where it lives
+Nothing secret is committed. The real values live in the team's password manager (Bitwarden, see below), and each person keeps a local copy in `.secrets/`, which is git-ignored. This list has names only, never values.
+
+| Secret | Used for | Where it lives | Who needs it |
+| --- | --- | --- | --- |
+| `.secrets/staging.env`: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | Migrations, the admin function, onboarding, contract and staging checks | Bitwarden collection **Fitcheq staging** | The whole team |
+| `.secrets/staging.trial-logins.md` | The staging sample logins (also shown on the staging site on purpose) | **Fitcheq staging** | The whole team |
+| `.secrets/prod.env`: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN` | Prod migrations, onboarding a gym, `contract:check -- prod`, `prod:read`. The prod project is shared with Plotskart. | Bitwarden collection **Fitcheq prod** | One or two people only |
+| `.secrets/prod.trial-logins.md` | The shared Prozone sample logins (to be switched off) | **Fitcheq prod** | Same as above |
+| `.secrets/<env>.owners/` | The login message made for each new gym owner by `onboard:owner` | Generated locally; send it to the owner, then delete it | The operator |
+| Fork repository variables `STAGING_OWNER_PASSWORD`, `STAGING_TRAINER_PASSWORD`, `STAGING_MEMBER_PASSWORD` | The staging site's sign-in buttons. They end up in the public page on purpose. | GitHub: Settings > Secrets and variables > Actions > Variables | Whoever changes the staging logins |
+| GitHub, Expo/EAS, Apple Developer, Google Play, domain registrar and DNS logins | Hosting, builds, store releases, the custom domain | Bitwarden collection **Fitcheq accounts** | Owners and admins |
+
+The Supabase anon key and project URLs are public by design and are also written in `native/src/config.ts`. Service-role keys, access tokens and the database password are not: never put them in the app, in a commit, in chat, or in a GitHub Actions variable.
+
+**New teammate:** get added to the Bitwarden organization and the collections you need, then fill `.secrets/`:
+```bash
+mkdir -p .secrets && chmod 700 .secrets
+export BW_SESSION="$(bw unlock --raw)"            # after `bw login` once
+bw get notes "fitcheq staging env" > .secrets/staging.env
+bw get notes "fitcheq staging trial logins" > .secrets/staging.trial-logins.md
+chmod 600 .secrets/*
+```
+Each file is stored as the **notes** of one Bitwarden item, named exactly as above (`fitcheq prod env` and `fitcheq prod trial logins` for prod). When a secret changes (a rotated token, a reset password), update the Bitwarden item first, then the local file. Revoke a Supabase access token as soon as the job it was made for is done.
+
 ## Onboarding a gym (operator)
 A new gym and its first owner are created by you, the platform operator, with the service-role key (the admin function only works for an owner who already exists, inside their own gym). After that, the owner adds trainers and members in the app.
 ```bash
