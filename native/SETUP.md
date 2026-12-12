@@ -18,10 +18,10 @@ Nothing has been run on a real Android or iOS device yet, so expect some first-r
 | Tool | How | Needed for |
 |---|---|---|
 | Homebrew | https://brew.sh | installing the rest |
-| Node 24 and git | `brew install node@24 git` (the version used so far is 24.x) | everything |
+| Node 24 and git | `brew install node@24 git`, then `brew link --overwrite --force node@24` (the formula is keg-only, so without the link `node` stays on another version; check with `node -v`) | everything |
 | Watchman | `brew install watchman` | Metro file watching |
 | JDK 17 | `brew install --cask zulu@17` | Android |
-| Xcode | App Store. Open it once and accept the license, then `xcode-select --install` | iOS |
+| Xcode | App Store. Open it once and accept the license, then `xcode-select --install` and `sudo xcodebuild -runFirstLaunch`. Check with `xcodebuild -checkFirstLaunchStatus && echo OK` | iOS |
 | iOS Simulator runtime | Xcode > Settings > Components | iOS |
 | CocoaPods | `brew install cocoapods` | iOS |
 | Android Studio | https://developer.android.com/studio | Android |
@@ -47,26 +47,34 @@ On Linux only the Android part applies: install a JDK 17 and the Android command
 The work flows fork `staging` -> live `main`: dev changes are merged into the fork's `staging` branch (which deploys the staging web site),
 and after testing a PR goes from `staging` to the live repository's `main`.
 
+Clone your fork (it becomes `origin`), then add the live repository as `upstream`. Use your own GitHub user in the first URL.
+
 ```bash
-git clone git@github.com:thiruppathi3/fitcheq.git
+git clone git@github.com:<your-github-user>/fitcheq.git
 cd fitcheq
-git remote add origin git@github.com:noormohammedj/fitcheq.git   # the live repository
-git fetch origin && git checkout -b main origin/main             # start from the live main
+git remote add upstream git@github.com:noormohammedj/fitcheq.git   # the live repository
+git fetch upstream && git checkout -b main upstream/main           # start from the live main
 cd native
 npm ci
 ```
 
+(`git clone` already names the fork `origin`, so adding the live repository as a second `origin` fails with "remote origin already exists".)
+
 ## 3. Staging logins (optional)
 
 The trial-login buttons on the sign-in screen read three passwords from a git-ignored file in the repository root,
-`.secrets/trial-logins.test.md`. Copy that file from the old machine by hand (it is not in git), then:
+`.secrets/trial-logins.test.md`. Copy that file from the old machine, or ask the project owner for it (it is not in git), then:
 
 ```bash
 npm run staging:logins    # writes native/.env.development.local (git-ignored)
 ```
 
-Without it the app still runs. Use the sample-data preview instead (nothing is saved or sent): on web open `http://localhost:8081/#preview=member`
-(or `owner`, `trainer`).
+Without it the app still runs, but the staging sign-in has no trial buttons and you need a real staging login.
+
+- The file must be the **staging** one, `trial-logins.test.md`. The sheet for the live site (`trial-logins.md`) has different accounts and passwords, and
+  staging answers "mobile number or password wrong" to them.
+- The sample-data preview (nothing is saved or sent) works **on web only**, because it is switched on by the `#preview=` part of the address:
+  open `http://localhost:8081/#preview=member` (or `owner`, `trainer`). Phones have no address bar, so on a phone you sign in for real.
 
 ## 4. Run it
 
@@ -121,5 +129,6 @@ The root `npm run test:e2e` covers the old JS web app. None of these touch Supab
 | `pod install` fails or the iOS build cannot find a pod | `cd ios && pod install`, or `npx expo prebuild --clean` |
 | Xcode says no signing team (real iPhone only) | choose a team in Xcode > Signing, or use the Simulator |
 | Metro serves stale code | `npx expo start --clear` |
+| Sign-in still says "(staging)" after switching to live (or the other way round) | The environment is fixed when Metro bundles the app. Stop Metro, start it again with `EXPO_PUBLIC_APP_ENV=live npm run android -- --clear` (or `npm run ios -- --clear`), then reload the app with `r` in the Metro terminal. If it persists, force-stop and reopen the app (`adb shell am force-stop com.inraasolution.fitcheq` on Android). Live is shared with Plotskart: keep to read-only use |
 | Odd native errors after upgrading a package | `npx expo prebuild --clean`, then rebuild |
-| Port 8081 busy | stop the other Metro server, or `npx expo start --port 8082` |
+| Port 8081 busy | an older Metro (for example the web one) is still running: stop it, or `npx expo start --port 8082` |
