@@ -152,7 +152,13 @@ async function layoutChecks(role, { s, ev, ok, until, click, text }) {
       await sleep(400);
       // a name counts only if it has room to be read: it can be in the page and still be squeezed to nothing
       const tabs = await ev(`[...document.querySelectorAll('[role=tablist] [role=tab]')].map((a) => { const icon = a.querySelector('svg').getBoundingClientRect(), label = [...a.querySelectorAll('div,span')].find((x) => !x.children.length && x.textContent.trim()).getBoundingClientRect(); return label.height >= 12 && label.top >= icon.bottom - 2 && label.bottom <= a.getBoundingClientRect().bottom + 1; })`);
-      ok(tabs?.length === 5 && tabs.every(Boolean), `at ${w} px each tab name is readable under its icon`);
+      if (w < 900) ok(tabs?.length === 5 && tabs.every(Boolean), `at ${w} px each tab name is readable under its icon`);
+      else {
+        // wide screens get the owner's frame: a sidebar with the five names, Password and Sign out, and no bottom tab bar
+        const side = await ev(`['Today', 'Diet', 'Workouts', 'Progress', 'Gym', 'Password', 'Sign out'].map((n) => { const b = [...document.querySelectorAll('[role=button]')].find((x) => x.getAttribute('aria-label') === n && !x.closest('[inert]')); if (!b) return false; const r = b.getBoundingClientRect(); return r.height > 0 && r.left < 228; })`);
+        const bar = await ev(`[...document.querySelectorAll('[role=tablist]')].some((t) => t.getBoundingClientRect().height > 0)`);
+        ok(side?.every(Boolean) && !bar, `at ${w} px the member has the sidebar menu and no bottom tab bar`);
+      }
     }
     const checked = await ev(`[...document.querySelectorAll('[role=radio]')].filter((x) => ['Vegetarian', 'Non-veg'].includes(x.textContent.trim()) && !x.closest('[inert]')).map((x) => x.getAttribute('aria-checked')).sort().join()`);
     ok(checked === 'false,true', 'the diet choice tells screen readers which one is selected (' + checked + ')');

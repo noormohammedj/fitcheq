@@ -1,21 +1,33 @@
-// The scrolling page every member tab sits in: a centred column (max 560 wide, like .member in style.css) with the big header.
+// The scrolling page every member tab sits in. On phones a centred column (max 560 wide, like .member in style.css) with the big header;
+// from 900 px up the owner's page: the full width of the main area, padded like .smain, with the 26 px heading (.shead).
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fw } from '@/theme/tokens';
+import { breakpoints, colors, fw } from '@/theme/tokens';
 import { T } from '@/ui/primitives';
 
 export function Page({ eyebrow, title, eyebrowColor, sectionFirst, children }: { eyebrow?: string; title: string; eyebrowColor?: string; sectionFirst?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const wide = useWindowDimensions().width > breakpoints.wide;
   return (
-    <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: colors.bg }}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 16, paddingTop: Math.max(14, insets.top), paddingBottom: 28 }}>
-        <View style={{ marginTop: 6, marginBottom: sectionFirst ? 10 : 14 }}>
-          {eyebrow ? <T muted color={eyebrowColor}>{eyebrow}</T> : null}
-          <T size={30} weight={700} style={{ marginTop: 2, letterSpacing: -0.6, fontFamily: fw[700] }}>{title}</T>
+    <View style={{ flex: 1, width: '100%', maxWidth: wide ? undefined : 560, alignSelf: wide ? 'stretch' : 'center', backgroundColor: colors.bg }}>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={wide ? { paddingHorizontal: 30, paddingTop: 26, paddingBottom: 48 } : { paddingHorizontal: 16, paddingTop: Math.max(14, insets.top), paddingBottom: 28 }}>
+        <View style={wide ? { width: '100%', maxWidth: 1120 } : undefined}>
+          <View style={{ marginTop: wide ? 0 : 6, marginBottom: wide ? 18 : sectionFirst ? 10 : 14 }}>
+            {eyebrow ? <T muted color={eyebrowColor}>{eyebrow}</T> : null}
+            <T size={wide ? 26 : 30} weight={700} style={{ marginTop: 2, letterSpacing: wide ? -0.5 : -0.6, fontFamily: fw[700] }}>{title}</T>
+          </View>
+          {children}
         </View>
-        {children}
       </ScrollView>
     </View>
   );
+}
+
+// Two columns on wide screens (.mgrid in style.css), one stacked column on phones: `left` first, then `right`.
+// `pullLeft` / `pullRight`: that column starts with a Section heading, whose top margin is dropped so both columns start level (.mgrid > div > .sec:first-child).
+export function Cols({ left, right, pullLeft, pullRight }: { left: ReactNode; right: ReactNode; pullLeft?: boolean; pullRight?: boolean }) {
+  const wide = useWindowDimensions().width > breakpoints.wide;
+  if (!wide) return <>{left}{right}</>;
+  return <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}><View style={{ flex: 1, minWidth: 0, marginTop: pullLeft ? -14 : 0 }}>{left}</View><View style={{ flex: 1, minWidth: 0, marginTop: pullRight ? -14 : 0 }}>{right}</View></View>;
 }

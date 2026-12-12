@@ -88,11 +88,11 @@
     const n = S.notices[0], ev = S.events[0];
     return '<header class="top"><span class="muted">' + WDL[dayIdx(t)] + ', ' + fmt(t) + '</span><h1>Hi, ' + esc(S.me.profile.full_name.split(' ')[0]) + '</h1></header>' +
       (p.cls !== 'ok' ? '<div class="banner ' + p.cls + '">' + ic('bill') + '<span>Membership: <b>' + p.label + '</b>' + (S.m.fee_paise ? ' · ' + inr(S.m.fee_paise) : '') + '. Please pay at the desk.</span></div>' : '') +
-      goalCard(true) + weekLine() +
+      '<div class="mgrid"><div>' + goalCard(true) + weekLine() + '</div><div>' +
       '<h2 class="sec">Today’s meals <span>' + done + ' of ' + ms.length + ' had</span></h2>' + mealRows(t, true) +
       '<h2 class="sec">Today’s workout</h2>' + (wos.length ? wos.map((w) => workoutCard(w, true)).join('') : '<div class="empty">No workout today. Rest, walk and sleep well.</div>') +
       (ev ? '<h2 class="sec">Coming up at the gym</h2><div class="card event"><b>' + esc(ev.title) + '</b><div class="muted small">' + fmt(ev.starts_on, true) + (ev.starts_at ? ' · ' + ev.starts_at.slice(0, 5) : '') + '</div>' + (ev.details ? '<p class="small">' + esc(ev.details) + '</p>' : '') + '</div>' : '') +
-      (n ? '<h2 class="sec">Latest message</h2><div class="card"><b>' + esc(n.title) + '</b>' + (n.body ? '<p class="small">' + esc(n.body) + '</p>' : '') + '<div class="muted small">' + fmt(key(new Date(n.created_at))) + '</div></div>' : '');
+      (n ? '<h2 class="sec">Latest message</h2><div class="card"><b>' + esc(n.title) + '</b>' + (n.body ? '<p class="small">' + esc(n.body) + '</p>' : '') + '<div class="muted small">' + fmt(key(new Date(n.created_at))) + '</div></div>' : '') + '</div></div>';
   }
   function vDiet() {
     const base = addDays(monday(today()), dietWeek * 7), d = addDays(base, dietDay), t = today();
@@ -105,28 +105,28 @@
     }
     const ms = mealsFor(d), kc = ms.reduce((s, x) => s + (x.kcal || 0), 0), pr = ms.reduce((s, x) => s + (x.protein_g || 0), 0);
     return '<header class="top"><span class="muted">Your own plan from ' + esc((coach() || {}).full_name || 'your trainer') + ' · ' + (S.m.diet_type === 'veg' ? 'vegetarian' : 'non-veg') + '</span><h1>Diet</h1></header>' +
-      '<div class="seg2"><button class="' + (dietWeek === 0 ? 'on' : '') + '" data-week="0">This week</button><button class="' + (dietWeek === 1 ? 'on' : '') + '" data-week="1">Next week</button></div>' +
-      '<div class="days">' + strip + '</div>' +
+      '<div class="mgrid"><div><div class="seg2"><button class="' + (dietWeek === 0 ? 'on' : '') + '" data-week="0">This week</button><button class="' + (dietWeek === 1 ? 'on' : '') + '" data-week="1">Next week</button></div>' +
+      '<div class="days">' + strip + '</div></div><div>' +
       '<div class="dayhead"><b>' + (key(d) === key(t) ? 'Today' : WDL[dietDay] + ' ' + fmt(d)) + '</b><span class="muted small">' + [kc ? kc + ' kcal' : '', pr ? pr + ' g protein' : ''].filter(Boolean).join(' · ') + '</span></div>' +
-      mealRows(d, editable) + (d > t ? '<p class="muted small center">You can tick meals on the day.</p>' : !editable ? '<p class="muted small center">Days older than a week can’t be changed.</p>' : '');
+      mealRows(d, editable) + (d > t ? '<p class="muted small center">You can tick meals on the day.</p>' : !editable ? '<p class="muted small center">Days older than a week can’t be changed.</p>' : '') + '</div></div>';
   }
   function vWorkouts() {
     const t = today(); let h = '';
     for (let i = 0; i <= 7; i++) {
       const d = addDays(t, i), ws = S.wa.filter((w) => w.on_date === key(d));
-      h += '<h2 class="sec">' + (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WDL[dayIdx(d)]) + ' <span>' + fmt(d) + '</span></h2>' + (ws.length ? ws.map((w) => workoutCard(w, i === 0)).join('') : '<div class="empty slim">Rest day</div>');
+      h += '<div class="mday"><h2 class="sec">' + (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : WDL[dayIdx(d)]) + ' <span>' + fmt(d) + '</span></h2>' + (ws.length ? ws.map((w) => workoutCard(w, i === 0)).join('') : '<div class="empty slim">Rest day</div>') + '</div>';
     }
     const past = S.wa.filter((w) => w.on_date < key(t) && w.on_date >= key(addDays(t, -14)));
     const done = past.filter((w) => w.status === 'done').length;
     return '<header class="top"><span class="muted">Set by ' + esc((coach() || {}).full_name || 'your coach') + '</span><h1>Workouts</h1></header>' +
-      (past.length ? '<div class="card"><b>' + done + ' of ' + past.length + '</b> workouts done in the last 2 weeks' + X.bar(past.length ? (done / past.length) * 100 : 0, 'green') + '</div>' : '') + h;
+      (past.length ? '<div class="card"><b>' + done + ' of ' + past.length + '</b> workouts done in the last 2 weeks' + X.bar(past.length ? (done / past.length) * 100 : 0, 'green') + '</div>' : '') + '<div class="mcards">' + h + '</div>';
   }
   function vProgress() {
     const g = goalStats(S.m, adherence()), last = S.weights[S.weights.length - 1], id = X.idealOf(S.m), bmi = X.bmiOf(S.m);
     return '<header class="top"><span class="muted">Since ' + fmt(S.m.joined_on, true) + (S.m.start_weight != null ? ' · started at ' + kg(S.m.start_weight) : '') + '</span><h1>Progress</h1></header>' +
       '<div class="three"><div class="now"><span>Current</span><b>' + kg(S.m.current_weight) + '</b></div><div><span>Ideal</span><b>' + (id ? kg(id.w) : '—') + '</b></div><div><span>Target</span><b>' + kg(S.m.target_weight) + '</b></div></div>' +
       '<p class="muted small center">' + (id ? (id.set ? 'Ideal weight set by your trainer.' : 'Ideal weight from your height.') + (id.range ? ' Healthy range ' + id.range.lo + '–' + id.range.hi + ' kg' + (bmi ? ', your BMI is ' + bmi.toFixed(1) : '') + '.' : '') : 'Add your height below to see your ideal weight.') + '</p>' +
-      goalCard() + monthCard() +
+      '<div class="mgrid"><div>' + goalCard() + monthCard() + '</div><div>' +
       '<h2 class="sec">Log today’s weight</h2><form class="card inline" id="f-weight"><input name="w" type="number" step="0.1" min="20" max="350" inputmode="decimal" placeholder="e.g. ' + (S.m.current_weight || 70) + '" value="' + (last && last.on_date === key(today()) ? last.weight : '') + '" aria-label="Weight in kg" required><span class="muted">kg</span><button class="btn dark">Save</button></form>' +
       '<h2 class="sec">Weight</h2><div class="card">' + X.weightChart(S.weights, num(S.m.target_weight)) + '</div>' +
       '<h2 class="sec">My goal and diet</h2><form class="card form" id="f-goal">' +
@@ -134,28 +134,32 @@
       '<div class="fld"><span>My diet</span><div class="seg2 full"><label><input type="radio" name="diet" value="veg"' + (S.m.diet_type === 'veg' ? ' checked' : '') + '><span>Vegetarian</span></label><label><input type="radio" name="diet" value="nonveg"' + (S.m.diet_type === 'nonveg' ? ' checked' : '') + '><span>Non-veg</span></label></div></div>' +
       X.select('Goal', 'goal', [['lose', 'Lose weight'], ['gain', 'Gain muscle / weight'], ['fit', 'Stay fit']], S.m.goal) +
       '<button class="btn dark">Save my goal</button></form>' +
-      (g ? '<p class="muted small" style="margin:12px 4px 0">Estimates use the meals you mark as had. They’re a guide, not medical advice.</p>' : '');
+      (g ? '<p class="muted small" style="margin:12px 4px 0">Estimates use the meals you mark as had. They’re a guide, not medical advice.</p>' : '') + '</div></div>';
   }
   function vGym() {
     const g = S.me.gym, c = coach(), p = X.paidState(S.m), cats = [...new Set(S.fac.map((f) => f.category || 'Other'))], sc = X.schedOf(g), st = X.openState(sc), td = dayIdx(today());
     return '<header class="top"><span class="muted' + (st && st.open ? ' openn' : '') + '">' + esc(st ? st.text : g.hours || '') + '</span><h1>' + esc(g.name) + '</h1></header>' +
-      (sc ? '<h2 class="sec">Opening hours</h2><div class="group">' + sc.map((s, i) => '<div class="row' + (i === td ? ' tday' : '') + '"><span class="grow' + (i === td ? '' : ' muted') + '">' + WDL[i] + (i === td ? ' · today' : '') + '</span><span class="r">' + X.dayHours(s) + '</span></div>').join('') + '</div>' : '') +
+      '<div class="mgrid"><div>' + (sc ? '<h2 class="sec">Opening hours</h2><div class="group">' + sc.map((s, i) => '<div class="row' + (i === td ? ' tday' : '') + '"><span class="grow' + (i === td ? '' : ' muted') + '">' + WDL[i] + (i === td ? ' · today' : '') + '</span><span class="r">' + X.dayHours(s) + '</span></div>').join('') + '</div>' : '') +
       '<div class="group">' + (g.address ? '<div class="row"><span class="grow muted">Address</span><span class="r">' + esc(g.address) + '</span></div>' : '') + (g.phone ? '<div class="row"><span class="grow muted">Phone</span><span class="r sel">' + esc(g.phone) + '</span></div>' : '') +
       '<div class="row"><span class="grow muted">Membership</span><span class="pill ' + p.cls + '">' + p.label + '</span></div>' + (S.m.plan_name ? '<div class="row"><span class="grow muted">Plan</span><span class="r">' + esc(S.m.plan_name) + (S.m.fee_paise ? ' · ' + inr(S.m.fee_paise) : '') + '</span></div>' : '') + '</div>' +
       (S.fees.length ? '<h2 class="sec">Fee plans</h2><div class="group">' + S.fees.map((f) => '<div class="row"><div class="grow"><div class="ttl">' + esc(f.name) + (f.id === S.m.fee_plan_id ? ' <span class="pill ok">Your plan</span>' : '') + '</div><div class="sub">' + f.months + ' month' + (f.months > 1 ? 's' : '') + (f.details ? ' · ' + esc(f.details) : '') + '</div></div><span class="r"><b>' + inr(f.fee_paise) + '</b></span></div>').join('') + '</div>' : '') +
       (c ? '<h2 class="sec">My trainer</h2><div class="group"><div class="row"><span class="av">' + X.initials(c.full_name) + '</span><div class="grow"><div class="ttl">' + esc(c.full_name) + '</div><div class="sub">' + esc((c.fq_trainers && c.fq_trainers.speciality) || 'Trainer') + (c.fq_trainers && c.fq_trainers.experience_years ? ' · ' + c.fq_trainers.experience_years + ' yrs' : '') + '</div></div></div>' +
         (c.fq_trainers && c.fq_trainers.slots ? '<div class="row"><span class="grow muted">On the floor</span><span class="r">' + esc(c.fq_trainers.slots) + '</span></div>' : '') + (c.fq_trainers && c.fq_trainers.certifications ? '<div class="row"><span class="grow muted">Certified</span><span class="r">' + esc(c.fq_trainers.certifications) + '</span></div>' : '') + '<div class="row"><span class="grow muted">Phone</span><span class="r sel">' + esc(c.phone) + '</span></div></div>' : '') +
-      (S.events.length ? '<h2 class="sec">Events</h2><div class="group">' + S.events.map((e) => '<div class="row"><div class="date"><b>' + parse(e.starts_on).getDate() + '</b><span>' + X.MO[parse(e.starts_on).getMonth()] + '</span></div><div class="grow"><div class="ttl">' + esc(e.title) + '</div><div class="sub">' + (e.starts_at ? e.starts_at.slice(0, 5) + ' · ' : '') + esc(e.details || '') + '</div></div></div>').join('') + '</div>' : '') +
+      '</div><div>' + (S.events.length ? '<h2 class="sec">Events</h2><div class="group">' + S.events.map((e) => '<div class="row"><div class="date"><b>' + parse(e.starts_on).getDate() + '</b><span>' + X.MO[parse(e.starts_on).getMonth()] + '</span></div><div class="grow"><div class="ttl">' + esc(e.title) + '</div><div class="sub">' + (e.starts_at ? e.starts_at.slice(0, 5) + ' · ' : '') + esc(e.details || '') + '</div></div></div>').join('') + '</div>' : '') +
       (S.notices.length ? '<h2 class="sec">Messages</h2><div class="group">' + S.notices.map((n) => '<div class="row"><div class="grow"><div class="ttl">' + esc(n.title) + '</div>' + (n.body ? '<div class="sub">' + esc(n.body) + '</div>' : '') + '</div><span class="r small">' + fmt(key(new Date(n.created_at))) + '</span></div>').join('') + '</div>' : '') +
       (S.fac.length ? '<h2 class="sec">Facilities</h2>' + cats.map((cat) => '<div class="group" style="margin-bottom:10px">' + S.fac.filter((f) => (f.category || 'Other') === cat).map((f) => '<div class="row"><div class="grow"><div class="ttl">' + esc(f.name) + '</div><div class="sub">' + esc(cat) + (f.quantity > 1 ? ' · ' + f.quantity : '') + (f.note ? ' · ' + esc(f.note) : '') + '</div></div>' + (f.status === 'maintenance' ? '<span class="pill wa">Under repair</span>' : f.status === 'new' ? '<span class="pill ok">New</span>' : '') + '</div>').join('') + '</div>').join('') : '') +
-      '<div class="btns" style="margin-top:20px"><button class="btn" data-act="pw">Change password</button><button class="btn" data-act="out">Sign out</button></div>';
+      '</div></div><div class="btns" style="margin-top:20px"><button class="btn" data-act="pw">Change password</button><button class="btn" data-act="out">Sign out</button></div>';
   }
 
   const TABS = [['today', 'Today', 'today', vToday], ['diet', 'Diet', 'diet', vDiet], ['workouts', 'Workouts', 'workout', vWorkouts], ['progress', 'Progress', 'progress', vProgress], ['gym', 'Gym', 'gym', vGym]];
   function render(keepScroll) {
     const sc = $('.mscroll', root), top = keepScroll && sc ? sc.scrollTop : 0;
     const t = TABS.find((x) => x[0] === tab) || TABS[0];
-    root.innerHTML = '<main class="mscroll">' + t[3]() + '</main><nav class="mtabs">' + TABS.map((x) => '<button data-tab="' + x[0] + '" class="' + (x[0] === tab ? 'on' : '') + '">' + ic(x[2]) + x[1] + '</button>').join('') + '</nav>';
+    // on wide screens the member gets the same sidebar as the owner and trainer (the .mtabs bar below is for phones)
+    const g = S.me.gym, side = '<aside class="snav"><button class="brand" type="button" data-tab="today" aria-label="Home">fitcheq<span>.</span></button><div class="who">' + esc(g.name) + '<br><span>' + esc(S.me.profile.full_name) + ' · Member</span></div>' +
+      TABS.map((x) => '<button class="nav' + (x[0] === tab ? ' on' : '') + '" data-tab="' + x[0] + '">' + ic(x[2]) + '<span>' + x[1] + '</span></button>').join('') +
+      '<div class="navfoot"><button class="nav" data-act="pw">' + ic('settings') + '<span>Password</span></button><button class="nav" data-act="out">' + ic('back') + '<span>Sign out</span></button></div></aside>';
+    root.innerHTML = side + '<main class="mscroll"><div class="mpage">' + t[3]() + '</div></main><nav class="mtabs">' + TABS.map((x) => '<button data-tab="' + x[0] + '" class="' + (x[0] === tab ? 'on' : '') + '">' + ic(x[2]) + x[1] + '</button>').join('') + '</nav>';
     $('.mscroll', root).scrollTop = top;
   }
 
