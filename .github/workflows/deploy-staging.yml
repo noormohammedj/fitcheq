@@ -1,4 +1,4 @@
-# Publishes the Expo web app, with STAGING settings and no trial logins, to the GitHub Pages site of a FORK.
+# Publishes the Expo web app, with STAGING settings and the staging sample logins, to the GitHub Pages site of a FORK.
 # It never runs in the main repository, whose Pages site is the live one.
 # One-time setup in the fork: enable Actions; Settings > Pages > Source: "GitHub Actions";
 # Settings > Environments > github-pages: allow the branch below (staging).
@@ -44,6 +44,11 @@ jobs:
         env:
           EXPO_BASE_PATH: ${{ steps.pages.outputs.base_path }}   # "/fitcheq", or empty on a custom domain
           EXPO_PUBLIC_APP_URL: ${{ steps.pages.outputs.base_url }}
+          # staging's sample logins (owner, trainer, member) are shown on the staging site on purpose, to help testing.
+          # They belong to the staging project only. Set them as repository VARIABLES (not secrets): Settings > Secrets and variables > Actions.
+          EXPO_PUBLIC_STAGING_OWNER_PASSWORD: ${{ vars.STAGING_OWNER_PASSWORD }}
+          EXPO_PUBLIC_STAGING_TRAINER_PASSWORD: ${{ vars.STAGING_TRAINER_PASSWORD }}
+          EXPO_PUBLIC_STAGING_MEMBER_PASSWORD: ${{ vars.STAGING_MEMBER_PASSWORD }}
       - name: Let a reload on any page open the app
         run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3

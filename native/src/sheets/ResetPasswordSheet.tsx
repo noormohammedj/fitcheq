@@ -5,7 +5,7 @@ import { resetPassword } from '@/data/memberDetail';
 import { genPass } from '@/lib/password';
 import { Field } from '@/ui/Field';
 import { Sheet } from '@/ui/Sheet';
-import { Button } from '@/ui/primitives';
+import { Button, T } from '@/ui/primitives';
 import { useToast } from '@/ui/Toast';
 
 export function ResetPasswordSheet({ userId, name, onClose, onDone }: { userId: string; name: string; onClose: () => void; onDone: (password: string) => void }) {
@@ -20,6 +20,8 @@ export function ResetPasswordSheet({ userId, name, onClose, onDone }: { userId: 
     <Sheet title={'Reset password for ' + name} onClose={onClose}>
       <View style={{ gap: 14, marginTop: 6 }}>
         <Field label="New password" value={pw} onChangeText={setPw} required />
+        <T muted small>Not saved yet. {name}’s password changes only when you tap Set password, and then you get a message to copy or send.</T>
+        <View style={{ flexDirection: 'row' }}><Button small label="Generate another" onPress={() => setPw(genPass())} /></View>
         <Button kind="dark" label="Set password" busy={busy} onPress={save} />
       </View>
     </Sheet>

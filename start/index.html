@@ -61,7 +61,7 @@
 
   <h1>Your gym app is ready. Try it for 7 days.</h1>
   <p class="lead">Watch the 1-minute walkthrough, then sign in as the owner, a trainer and a member using the sample logins below. It works on any phone or computer; nothing to install.</p>
-  <div class="cta"><a class="btn dark" href="../" id="open">Open the app</a><a class="btn" href="#logins">See the logins</a><a class="btn" href="walkthrough.mp4?v=3" download>Download the video</a></div>
+  <div class="cta"><a class="btn dark" href="../" id="open">Open the app</a><a class="btn" href="#logins" data-needs-logins>See the logins</a><a class="btn" href="walkthrough.mp4?v=3" download>Download the video</a></div>
 
   <video id="vid" controls playsinline preload="metadata" poster="walkthrough.jpg?v=2"><source src="walkthrough.mp4?v=3" type="video/mp4">Your browser can’t play this video. Open the app and sign in with a login below.</video>
   <div class="chapters"><span class="sub" style="margin:6px 4px 0 0">Jump to:</span><button data-t="3">Gym owner</button><button data-t="25">Trainer</button><button data-t="47">Member</button></div>
@@ -69,12 +69,12 @@
   <h2>How to start</h2>
   <ol class="steps">
     <li><span>Open <b>fitcheq.inraasolution.com</b> on your phone. Add it to your home screen if you like.</span></li>
-    <li><span>Tap <b>Owner</b>, <b>Trainer</b> or <b>Member</b> under “Trying the Prozone trial?” The mobile number and password fill in by themselves.</span></li>
+    <li data-needs-logins><span>Tap <b>Owner</b>, <b>Trainer</b> or <b>Member</b> under “Trying the Prozone trial?” The mobile number and password fill in by themselves.</span></li>
     <li><span>Tap <b>Sign in</b>. To switch roles, use <b>Sign out</b> and pick another login.</span></li>
   </ol>
 
-  <h2 id="logins">Sample logins</h2>
-  <p class="sub">Everyone uses a mobile number and a password. These sample logins are shared for the trial, so their passwords can’t be changed.</p>
+  <h2 id="logins" data-needs-logins>Sample logins</h2>
+  <p class="sub" data-needs-logins>Everyone uses a mobile number and a password. These sample logins are shared for the trial, so their passwords can’t be changed.</p>
   <div class="accs" id="accs"></div>
   <div class="note">The 5 members you see (Arjun, Meera, Sameer, Divya and Rahul) are sample people with two weeks of history. To try it with your real members, sign in as the owner and use <b>Add member</b>. The app creates their login and gives you a WhatsApp message to send them.</div>
 
@@ -98,7 +98,8 @@
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const CAN = { owner: 'Trainers, fee plans, hours, facilities, members, payments', trainer: 'Each member’s daily diet and workouts, consistency, reminders', member: 'My diet and workouts, ticks, current, ideal and target weight' };
     const acc = (window.FQ_CONFIG && FQ_CONFIG.trialAccounts) || [];
-    document.getElementById('accs').innerHTML = acc.map((a) => '<div class="acc ' + a.as + '"><span class="role">' + esc(a.label) + '</span><b>' + esc(a.name) + '</b><p class="can">' + CAN[a.as] + '</p><dl><dt>Mobile</dt><dd>' + esc(a.phone) + '</dd><dt>Password</dt><dd>' + esc(a.password) + '</dd></dl><button class="copy" type="button" data-copy="' + esc('Mobile: ' + a.phone + '  Password: ' + a.password) + '">Copy login</button><a class="btn dark" href="../#as=' + a.as + '">Sign in as ' + esc(a.label.toLowerCase()) + '</a></div>').join('');
+    if (!acc.length) document.querySelectorAll('[data-needs-logins], #accs').forEach((n) => n.remove());   // the live site has no shared logins
+    else document.getElementById('accs').innerHTML = acc.map((a) => '<div class="acc ' + a.as + '"><span class="role">' + esc(a.label) + '</span><b>' + esc(a.name) + '</b><p class="can">' + CAN[a.as] + '</p><dl><dt>Mobile</dt><dd>' + esc(a.phone) + '</dd><dt>Password</dt><dd>' + esc(a.password) + '</dd></dl><button class="copy" type="button" data-copy="' + esc('Mobile: ' + a.phone + '  Password: ' + a.password) + '">Copy login</button><a class="btn dark" href="../#as=' + a.as + '">Sign in as ' + esc(a.label.toLowerCase()) + '</a></div>').join('');
     document.addEventListener('click', async (e) => {
       const c = e.target.closest('[data-copy]'); if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = 'Copied'; } catch (err) { c.textContent = c.dataset.copy; } setTimeout(() => (c.textContent = 'Copy login'), 2000); }
       const t = e.target.closest('[data-t]'); if (t) { const v = document.getElementById('vid'); v.currentTime = +t.dataset.t; v.play().catch(() => {}); v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
