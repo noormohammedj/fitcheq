@@ -175,6 +175,7 @@
     } },
     auth: {
       getSession: async () => ({ data: { session } }),
+      getUser: async () => ({ data: { user: session.user }, error: null }),
       signInWithPassword: async () => ({ error: null }),
       signOut: async () => { history.replaceState(null, '', location.pathname); return { error: null }; },
       updateUser: async () => ({ error: null }),
