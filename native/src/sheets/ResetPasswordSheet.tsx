@@ -20,6 +20,7 @@ export function ResetPasswordSheet({ userId, name, onClose, onDone }: { userId: 
     <Sheet title={'Reset password for ' + name} onClose={onClose}>
       <View style={{ gap: 14, marginTop: 6 }}>
         <Field label="New password" value={pw} onChangeText={setPw} required />
+        <View style={{ flexDirection: 'row' }}><Button small label="Generate another" onPress={() => setPw(genPass())} /></View>
         <Button kind="dark" label="Set password" busy={busy} onPress={save} />
       </View>
     </Sheet>

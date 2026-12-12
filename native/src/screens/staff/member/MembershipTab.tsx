@@ -27,6 +27,7 @@ export function MembershipTab({ m, pays, busy, onPay, onRemind, onReset, onToggl
           <Button label={m.p.active ? 'Switch off login' : 'Switch on login'} busy={busy} onPress={onToggle} />
           <Button kind="danger" label="Remove member" onPress={onRemove} />
         </View>
+        <T muted small style={{ paddingHorizontal: 16, paddingBottom: 14 }}>Switch off login stops them signing in and keeps all their history; you can switch it back on. Remove member deletes them and their history for good.</T>
       </Panel>
     </Cols2>
   );

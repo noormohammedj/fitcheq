@@ -30,8 +30,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const m = await loadMe();
       setMe(m); setStatus(m ? 'in' : 'out'); setBootError(null);
-    } catch (e) { setMe(null); setStatus('out'); setBootError(errorText(e)); }
-  }, []);
+    } catch (e) { setMe(null); setStatus('out'); setBootError(errorText(e)); qc.clear(); }
+  }, [qc]);
 
   const startPreview = useCallback(async (role: PreviewRole) => {
     setClient(createMockClient(role)); setPreview(role); await boot();
