@@ -1,0 +1,48 @@
+# Member: every tab of the member app, then sign out.
+# Runs against the installed app (com.inraasolution.fitcheq) on one simulator or emulator, signed in with the trial buttons. Read-only: it only
+# opens screens and reads them; it never saves anything. Release builds use the LIVE project, so keep it that way.
+appId: com.inraasolution.fitcheq
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- tapOn: "Member"
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    visible: "Today(, tab.*)?"
+    timeout: 30000
+- tapOn: "Today(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*Hi, Arjun.*"
+    timeout: 20000
+- takeScreenshot: shots/member-today
+- tapOn: "Diet(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*Your own plan from.*"
+    timeout: 20000
+- takeScreenshot: shots/member-diet
+- tapOn: "Workouts(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*workouts done in the last 2 weeks.*"
+    timeout: 20000
+- takeScreenshot: shots/member-workouts
+- tapOn: "Progress(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*Ideal.*"
+    timeout: 20000
+- takeScreenshot: shots/member-progress
+- tapOn: "Gym(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*Opening hours.*"
+    timeout: 20000
+- takeScreenshot: shots/member-gym
+- scrollUntilVisible:
+    element: "Sign out"
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 15000

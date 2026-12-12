@@ -23,6 +23,7 @@ export const ICONS: Record<string, Shape[]> = {
   bell: [P('M6 16V11a6 6 0 1112 0v5l2 2H4l2-2zM10 21h4')],
   settings: [{ circle: [12, 12, 3] }, P('M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1')],
   home: [P('M3 11l9-7 9 7v9H3z')],
+  menu: [P('M4 7h16M4 12h16M4 17h16')],
   wa: [P('M4 20l1.3-4A8 8 0 1 1 8 18.7z')],
   clock: [{ circle: [12, 12, 9] }, P('M12 7v5l3 2')],
   chart: [P('M4 20V10M10 20V4M16 20v-7M22 20H2')],

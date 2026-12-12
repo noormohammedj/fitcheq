@@ -49,6 +49,11 @@ main repository, whose Pages site is live). Merge into the fork's `staging` bran
 | `npm run export:web` | Builds the web app into `dist/` |
 | `npm run smoke:web` | Opens `dist/` in headless Chrome as each role, visits every menu item, reloads on a deep link, and fails on any page error. Run `export:web` first. `DUMP=1` prints each page's visible text |
 
+The real apps are checked with [Maestro](https://maestro.mobile.dev) flows in `.maestro/` (`member.yaml`, `trainer.yaml`, `owner.yaml`): each signs in with a trial button,
+opens every tab and menu page, checks each page's content, and signs out. They are read-only and need an installed **release** app on one running simulator or emulator
+(`npx expo run:ios --configuration Release` or `npx expo run:android --variant release`, which use the live project). Run one with
+`maestro test .maestro/owner.yaml`, or all three with `npm run e2e:maestro` (add `--device <id>` if more than one device is running). Not part of CI.
+
 The same steps run on every pull request in `.github/workflows/test.yml` (job `native`). Those tests never touch Supabase.
 
 Two checks that do, run by hand only: `npm run staging:check` signs in to staging and exercises the saves and admin actions, and
@@ -72,7 +77,7 @@ passes means the new screen agrees with the old one. Where the old app has a qui
 | `src/theme/tokens.ts` | Colours, fonts and breakpoints copied from `style.css` |
 | `scripts/smoke-web.mjs` | The browser smoke test |
 
-Layout switches follow the old stylesheet: the staff sidebar from 900 px up (a scrolling strip below), tables become cards under 600 px.
+Layout switches follow the old stylesheet: the staff sidebar from 900 px up, tables become cards under 600 px. Below 900 px the owner and trainer get the member app's bottom tab bar (owner: Business, Members, Performance, Facilities; trainer: Members, Today, Diet, Workouts) and a menu button that slides the other pages in from the left (`src/screens/staff/nav.ts`, `StaffShell.tsx`, `src/app/(staff)/_layout.tsx`).
 
 ## Differences from the old app
 

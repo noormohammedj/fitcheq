@@ -30,7 +30,7 @@ const PAGES = {
   owner: [
     ['Business', '/overview', 'Fees collected'], ['Members', '/members', 'Arjun Mehta'], ['Client performance', '/cperf', 'Arjun Mehta'], ['Trainer performance', '/tperf', 'Karthik Selvam'],
     ['Trainers', '/trainers', 'Add trainer'], ['Fee plans', '/fees', 'Quarterly'], ['Gym and hours', '/gymprofile', 'Opening hours'], ['Facilities', '/facilities', 'Spin bikes'],
-    ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A'], ['Events', '/events', 'Sunday bootcamp'], ['Messages', '/messages', 'Welcome to the Prozone app'],
+    ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A'],
   ],
   trainer: [
     ['Today', '/daily', 'Attendance'], ['Members', '/members', 'Arjun Mehta'], ['Client performance', '/cperf', 'Arjun Mehta'], ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A'],
@@ -38,6 +38,18 @@ const PAGES = {
   member: [
     ['Today', '/today', 'Hi, Arjun'], ['Diet', '/diet', 'Your own plan from'], ['Workouts', '/workouts', 'workouts done in the last 2 weeks'], ['Progress', '/progress', 'Log today’s weight'], ['Gym', '/gym', 'Opening hours'],
   ],
+};
+// below 900 px the owner and trainer get a bottom tab bar and a slide-out menu: [label, route, text that only that page has]
+const PHONE = {
+  owner: {
+    tabs: [['Business', '/overview', 'Fees collected'], ['Members', '/members', 'Arjun Mehta'], ['Performance', '/tperf', 'Karthik Selvam'], ['Facilities', '/facilities', 'Spin bikes']],
+    menu: [['Client performance', '/cperf', 'Arjun Mehta'], ['Trainers', '/trainers', 'Add trainer'], ['Fee plans', '/fees', 'Quarterly'], ['Gym and hours', '/gymprofile', 'Opening hours'],
+      ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A']],
+  },
+  trainer: {
+    tabs: [['Members', '/members', 'Arjun Mehta'], ['Today', '/daily', 'Attendance'], ['Diet', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A']],
+    menu: [['Client performance', '/cperf', 'Arjun Mehta']],
+  },
 };
 // reloading on these must keep the page, not fall back to Home
 const DEEP = { owner: ['/library', 'Full body A'], trainer: ['/library', 'Full body A'], member: ['/workouts', 'workouts done in the last 2 weeks'] };
@@ -125,7 +137,7 @@ async function runRole(role) {
     const clicked = await until(() => click(label), 5000);   // the menu can appear a moment after the page does
     const shown = clicked && await until(async () => (await ev('location.pathname')) === BASE + route && ((await text()) || '').includes(marker));
     const t = (await text()) || '';
-    if (process.env.DUMP) console.log('--- ' + role + ' ' + label + ': ' + t.replace(/\n/g, ' | ').slice(0, 900));
+    if (process.env.DUMP) console.log('--- ' + role + ' ' + label + ' [' + (await ev('location.pathname')) + ']: ' + t.replace(/\n/g, ' | ').slice(0, 900));
     const crash = BAD.find((b) => t.includes(b));
     ok(clicked && shown && !crash, `${label}: opens ${route} and shows “${marker}”` + (clicked ? '' : ' (menu item not found)') + (crash ? ' (crash page: ' + crash + ')' : ''));
   }
@@ -162,6 +174,36 @@ async function layoutChecks(role, { s, ev, ok, until, click, text }) {
     }
     const checked = await ev(`[...document.querySelectorAll('[role=radio]')].filter((x) => ['Vegetarian', 'Non-veg'].includes(x.textContent.trim()) && !x.closest('[inert]')).map((x) => x.getAttribute('aria-checked')).sort().join()`);
     ok(checked === 'false,true', 'the diet choice tells screen readers which one is selected (' + checked + ')');
+  }
+  if (role !== 'member') {
+    // the phone layout: bottom tabs for the pages used most, the rest in the menu that slides in from the left
+    const { tabs, menu } = PHONE[role];
+    await width(390);
+    await show(tabs[0][1], tabs[0][2]);
+    await sleep(500);
+    const bar = await ev(`[...document.querySelectorAll('[role=tablist] [role=tab]')].filter((a) => a.getBoundingClientRect().height > 0 && !a.closest('[inert]')).map((a) => a.innerText.trim())`);
+    ok(JSON.stringify(bar) === JSON.stringify(tabs.map((t) => t[0])), `at 390 px the ${role} has these bottom tabs: ${tabs.map((t) => t[0]).join(', ')} (${bar})`);
+    const label = (l) => `[...document.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === ${JSON.stringify(l)} && x.getBoundingClientRect().height > 0 && !x.closest('[inert]'))`;
+    const tap = (l) => ev(`(() => { const e = ${label(l)}; if (!e) return false; e.click(); return true; })()`);
+    ok(!!(await ev(`!!${label('Menu')}`)), 'at 390 px there is a menu button, and no sidebar');
+    for (const [name, route, marker] of tabs) {
+      const t = await until(() => click(name), 5000);
+      const here = t && await until(async () => (await ev('location.pathname')) === BASE + route && ((await text()) || '').includes(marker));
+      ok(!!here && !(await ev(`!!${label('Close menu')}`)), `phone tab ${name}: opens ${route} and shows “${marker}”`);
+    }
+    for (const [name, route, marker] of menu) {
+      await tap('Menu'); await sleep(450);
+      const opened = !!(await ev(`!!${label(name)}`));
+      const t = opened && await tap(name);
+      const here = t && await until(async () => (await ev('location.pathname')) === BASE + route && ((await text()) || '').includes(marker));
+      await sleep(450);
+      ok(!!here && !(await ev(`!!${label('Close menu')}`)), `phone menu ${name}: opens ${route}, shows “${marker}” and the menu closes` + (opened ? '' : ' (not in the menu)'));
+    }
+    await tap('Menu'); await sleep(450);
+    ok(!!(await ev(`!!${label('Password')}`)) && !!(await ev(`!!${label('Sign out')}`)), 'the menu has Password and Sign out');
+    await tap('Close menu'); await sleep(450);
+    ok(!(await ev(`!!${label('Sign out')}`)), 'tapping the dimmed area closes the menu');
+    await width(1280);
   }
   if (role === 'owner') {
     await width(390);

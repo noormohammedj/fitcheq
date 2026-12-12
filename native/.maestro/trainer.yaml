@@ -1,0 +1,63 @@
+# Trainer: every tab, the menu page, one member's page and back, then sign out.
+# Runs against the installed app (com.inraasolution.fitcheq) on one simulator or emulator, signed in with the trial buttons. Read-only: it only
+# opens screens and reads them; it never saves anything. Release builds use the LIVE project, so keep it that way.
+appId: com.inraasolution.fitcheq
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- tapOn: "Trainer"
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    visible: "Today(, tab.*)?"
+    timeout: 30000
+- tapOn: "Members(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*Arjun Mehta.*"
+    timeout: 20000
+- takeScreenshot: shots/trainer-members
+- tapOn: "Today(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*Attendance.*"
+    timeout: 20000
+- takeScreenshot: shots/trainer-today
+- tapOn: "Diet(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*Starting points only.*"
+    timeout: 20000
+- takeScreenshot: shots/trainer-diet
+- tapOn: "Workouts(, tab.*)?"
+- extendedWaitUntil:
+    visible: "(?i).*Full body A.*"
+    timeout: 20000
+- takeScreenshot: shots/trainer-workouts
+- tapOn: "Menu"
+- waitForAnimationToEnd
+- assertVisible: "Client performance"
+- tapOn: "Client performance"
+- extendedWaitUntil:
+    visible: "(?i).*Arjun Mehta.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: shots/trainer-menu-client-performance
+- tapOn: "Members(, tab.*)?"
+- tapOn: "(?i).*Arjun Mehta.*"
+- extendedWaitUntil:
+    visible: "(?i).*WhatsApp reminder.*"
+    timeout: 15000
+- takeScreenshot: shots/trainer-member-page
+- tapOn: "All members"
+- extendedWaitUntil:
+    visible: "(?i).*Search by name or phone.*"
+    timeout: 15000
+- tapOn: "Menu"
+- waitForAnimationToEnd
+- assertVisible: "Password"
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 15000

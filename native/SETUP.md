@@ -117,6 +117,9 @@ npm test                                   # Jest, sample data, fixed clock
 npm run export:web && npm run smoke:web    # browser smoke test as each role
 ```
 
+To check the installed app itself on a simulator or emulator, install Maestro (`brew install mobile-dev-inc/tap/maestro`), build and install a release app
+(`npx expo run:ios --configuration Release` / `npx expo run:android --variant release`), then `npm run e2e:maestro`. See `.maestro/` and the README.
+
 The root `npm run test:e2e` covers the old JS web app. None of these touch Supabase.
 
 ## 7. Troubleshooting
