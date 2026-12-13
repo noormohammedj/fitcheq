@@ -60,6 +60,7 @@
     "e2e:maestro": "maestro test .maestro --test-output-dir=.maestro-output",
     "prod:read": "EXPO_PUBLIC_APP_ENV=prod jest --runInBand --testMatch \"**/scripts/prod-read-check.remote.ts\"",
     "staging:check": "jest --runInBand --testMatch \"**/scripts/staging-check.remote.ts\"",
+    "staging:workflows": "jest --runInBand --testMatch \"**/scripts/staging-workflows.remote.ts\"",
     "staging:logins": "node scripts/staging-logins.mjs"
   },
   "private": true,
