@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Linking } from 'react-native';
 import * as links from '@/lib/links';
+import { CONFIG } from '@/config';
 import { setClient } from '@/lib/supabase';
 import { SessionProvider, useSession } from '@/session/Session';
 import { ToastProvider } from '@/ui/Toast';
@@ -22,7 +23,14 @@ const wrap = (children: ReactNode) => (
   <SafeAreaProvider initialMetrics={frame}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SessionProvider><ToastProvider>{children}</ToastProvider></SessionProvider></QueryClientProvider></SafeAreaProvider>
 );
 beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); });
-afterEach(() => { jest.useRealTimers(); setClient(null); });
+afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); setClient(null); });
+
+// the prod settings carry no sign-in shortcuts; a staging build has them, so these tests give the screen the same three
+const withShortcuts = () => jest.replaceProperty(CONFIG, 'trialAccounts', [
+  { as: 'owner', label: 'Owner', name: 'Prozone Owner', phone: '9000000001', password: 'pw-owner' },
+  { as: 'trainer', label: 'Trainer', name: 'Priya Raman', phone: '9000000011', password: 'pw-trainer' },
+  { as: 'member', label: 'Member', name: 'Arjun Mehta', phone: '9000000101', password: 'pw-member' },
+]);
 
 describe('sign-in screen', () => {
   const mount = async (signIn?: (m: unknown) => unknown) => {
@@ -33,7 +41,16 @@ describe('sign-in screen', () => {
     await render(wrap(<LoginScreen />));
   };
 
-  test('shows the gym, the form and the trial logins', async () => {
+  test('prod shows the gym and the form, with no sample-login buttons', async () => {
+    expect(CONFIG.env).toBe('prod');
+    await mount();
+    for (const t of ['Sign in', 'Prozone · Dindigul', 'Forgot your password? Ask your gym to reset it.']) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    for (const l of ['Owner', 'Trainer', 'Member']) expect(screen.queryByRole('button', { name: l })).toBeNull();
+    expect(screen.queryByText('Trying the Prozone trial? Tap to fill a login:')).toBeNull();
+  });
+
+  test('shows the gym, the form and the sample logins when the build has them (staging)', async () => {
+    withShortcuts();
     await mount();
     for (const t of ['Sign in', 'Prozone · Dindigul', 'Forgot your password? Ask your gym to reset it.']) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
     for (const l of ['Owner', 'Trainer', 'Member']) expect(screen.getByRole('button', { name: l })).toBeTruthy();
@@ -50,6 +67,7 @@ describe('sign-in screen', () => {
   });
 
   test('a trial button fills in the login', async () => {
+    withShortcuts();
     await mount();
     await fireEvent.press(screen.getByRole('button', { name: 'Trainer' }));
     expect(screen.getByLabelText('Mobile number').props.value).toBe('9000000011');
@@ -157,12 +175,14 @@ describe('sign-in screen: other states', () => {
     await waitFor(() => expect(screen.getByText('Network request failed')).toBeTruthy());
   });
   test('a "sign in as" link pre-fills that trial login', async () => {
+    withShortcuts();
     jest.spyOn(links, 'asFromLocation').mockReturnValue('owner');
     await mount({});
     expect(screen.getByLabelText('Mobile number').props.value).toBe('9000000001');
     expect(screen.getByLabelText('Password').props.value).not.toBe('');
   });
   test('the walkthrough and company links open in the browser; a link that fails is ignored', async () => {
+    withShortcuts();
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('no app'));
     await mount({});
     await fireEvent.press(screen.getByRole('link', { name: 'See the walkthrough and all logins' }));

@@ -1,6 +1,7 @@
 // Sign-in, session and admin-function calls, ported from js/core.js (signIn, loadMe, adminCall, q, friendly).
 import { CONFIG } from '@/config';
 import { phone10 } from '@/lib/format';
+import { log } from '@/lib/log';
 import { getClient } from '@/lib/supabase';
 import type { Gym, Me, Profile } from '@/data/types';
 
@@ -11,7 +12,12 @@ export const LOGIN_OFF = 'Your login has been switched off. Please contact your 
 
 export async function signIn(phone: string, password: string): Promise<void> {
   const { error } = await getClient().auth.signInWithPassword({ email: emailFor(phone), password });
-  if (error) throw new Error(/banned/i.test(error.message) ? LOGIN_OFF : /invalid/i.test(error.message) ? 'Mobile number or password is wrong.' : error.message);
+  if (error) {
+    const reason = /banned/i.test(error.message) ? 'switched_off' : /invalid/i.test(error.message) ? 'wrong_credentials' : 'other';
+    log.warn('auth.signin.failed', { reason, status: error.status });      // never the number or password
+    throw new Error(reason === 'switched_off' ? LOGIN_OFF : reason === 'wrong_credentials' ? 'Mobile number or password is wrong.' : error.message);
+  }
+  log.event('auth.signin.ok');
 }
 
 // unwraps a Supabase call: returns data, or throws the error
@@ -33,29 +39,36 @@ const switchedOff = (e: { message?: string; status?: number }): boolean => e.sta
 export async function loadMe(): Promise<Me | null> {
   const sb = getClient();
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return null;
+  if (!session) { log.trace('session.none'); return null; }
   const { error } = await sb.auth.getUser();
   if (error) {
-    if (cannotReach(error)) throw error;
+    if (cannotReach(error)) { log.warn('session.unreachable', { status: error.status }); throw error; }
     await sb.auth.signOut({ scope: 'local' });
-    if (switchedOff(error)) throw new Error(LOGIN_OFF);
+    if (switchedOff(error)) { log.warn('session.switched_off', { status: error.status }); throw new Error(LOGIN_OFF); }
+    log.event('session.expired');
     return null; // an ordinary expired or invalid session: just ask them to sign in again
   }
   const prof = await q<Profile | null>(sb.from('fq_profiles').select('*').eq('id', session.user.id).maybeSingle());
-  if (!prof || !prof.active) { await sb.auth.signOut({ scope: 'local' }); throw new Error(LOGIN_OFF); }
+  if (!prof || !prof.active) { await sb.auth.signOut({ scope: 'local' }); log.warn('session.switched_off', { reason: prof ? 'inactive' : 'no_profile' }); throw new Error(LOGIN_OFF); }
   const gym = await q<Gym>(sb.from('fq_gyms').select('*').eq('id', prof.gym_id).single());
+  log.setUser(prof.id, prof.role, prof.gym_id);
+  log.event('session.started', { role: prof.role });
   return { user: session.user, profile: prof, gym };
 }
 
 // calls the owner-only fitcheq-admin-users function (create, edit, remove, switch on or off, reset password)
 export async function adminCall<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T> {
+  const done = log.time('admin.call', { action: String(body.action) });   // which action only: never the person, number or password
   const { data, error } = await getClient().functions.invoke('fitcheq-admin-users', { body });
   if (error) {
+    done({ ok: false });
+    log.warn('admin.call.failed', { action: String(body.action), status: (error as { context?: { status?: number } }).context?.status });
     let msg = error.message;
     try { const j = await (error as { context?: { json(): Promise<{ error?: string }> } }).context?.json(); msg = j?.error || msg; } catch { /* keep the generic message */ }
     throw new Error(msg);
   }
-  if (data && (data as { error?: string }).error) throw new Error((data as { error: string }).error);
+  if (data && (data as { error?: string }).error) { done({ ok: false }); throw new Error((data as { error: string }).error); }
+  done({ ok: true });
   return data as T;
 }
 

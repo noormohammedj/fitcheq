@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQueryClient } from '@tanstack/react-query';
 import { errorText, loadMe, signIn as doSignIn } from '@/auth/auth';
 import { asFromLocation, clearHash, previewFromLocation } from '@/lib/links';
+import { log } from '@/lib/log';
 import { createMockClient, type PreviewRole } from '@/lib/mockClient';
 import { getClient, setClient } from '@/lib/supabase';
 import type { Gym, Me } from '@/data/types';
@@ -30,10 +31,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const m = await loadMe();
       setMe(m); setStatus(m ? 'in' : 'out'); setBootError(null);
-    } catch (e) { setMe(null); setStatus('out'); setBootError(errorText(e)); qc.clear(); }
+    } catch (e) { setMe(null); setStatus('out'); setBootError(errorText(e)); qc.clear(); log.clearUser(); }
   }, [qc]);
 
   const startPreview = useCallback(async (role: PreviewRole) => {
+    log.event('preview.started', { role });
     setClient(createMockClient(role)); setPreview(role); await boot();
   }, [boot]);
 
@@ -46,7 +48,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (asFromLocation()) { const { data: { session } } = await getClient().auth.getSession(); if (session) await getClient().auth.signOut({ scope: 'local' }); }
       if (!off) await boot();
     })();
-    const { data: { subscription } } = getClient().auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { setMe(null); setStatus('out'); qc.clear(); } });
+    const { data: { subscription } } = getClient().auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { setMe(null); setStatus('out'); qc.clear(); log.event('session.signed_out'); log.clearUser(); } });
     return () => { off = true; subscription.unsubscribe(); };
   }, [boot, startPreview, qc]);
 

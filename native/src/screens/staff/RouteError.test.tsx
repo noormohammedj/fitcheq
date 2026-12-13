@@ -1,5 +1,6 @@
 // A staff page that crashes while drawing must not take the menu with it: the old web app kept its menu and said "Something went wrong".
 // expo-router draws this inside the route, so here it is shown inside the staff frame, the way the app does.
+import * as Sentry from '@sentry/react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -35,7 +36,7 @@ afterEach(() => { spy.mockRestore(); setClient(null); });
 test('the page says something went wrong, logs the error, and the whole menu is still there', async () => {
   await mount('owner');
   await screen.findByText('Please refresh the page.');
-  expect(screen.getByText('Something went wrong')).toBeTruthy(); expect(spy).toHaveBeenCalledWith(err);
+  expect(screen.getByText('Something went wrong')).toBeTruthy(); expect((Sentry as unknown as { addBreadcrumb: jest.Mock }).addBreadcrumb).toHaveBeenCalledWith(expect.objectContaining({ message: 'ui.screen_crashed', level: 'error', data: expect.objectContaining({ area: 'staff' }) }));
   for (const label of ['Business', 'Members', 'Fee plans', 'Gym and hours', 'Workouts']) expect(screen.getByRole('button', { name: label })).toBeTruthy();
 });
 test('the menu still works: choosing an item navigates', async () => {

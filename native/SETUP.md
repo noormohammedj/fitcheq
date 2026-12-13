@@ -118,9 +118,9 @@ npm run export:web && npm run smoke:web    # browser smoke test as each role
 ```
 
 To check the installed app itself on a simulator or emulator, install Maestro (`brew install mobile-dev-inc/tap/maestro`), build and install a release app
-(`npx expo run:ios --configuration Release` / `npx expo run:android --variant release`), then `npm run e2e:maestro`. See `.maestro/` and the README.
+(`npx expo run:ios --configuration Release` / `npx expo run:android --variant release`), then run a flow, e.g. `maestro test -e PHONE=… -e PASSWORD=… .maestro/member.yaml`. See `.maestro/` and the README.
 
-The root `npm run test:e2e` covers the old JS web app. None of these touch Supabase.
+None of these touch Supabase.
 
 ## 7. Troubleshooting
 
@@ -135,3 +135,14 @@ The root `npm run test:e2e` covers the old JS web app. None of these touch Supab
 | Sign-in still says "(staging)" after switching to prod (or the other way round) | The environment is fixed when Metro bundles the app. Stop Metro, start it again with `EXPO_PUBLIC_APP_ENV=prod npm run android -- --clear` (or `npm run ios -- --clear`), then reload the app with `r` in the Metro terminal. If it persists, force-stop and reopen the app (`adb shell am force-stop com.inraasolution.fitcheq` on Android). Live is shared with Plotskart: keep to read-only use |
 | Odd native errors after upgrading a package | `npx expo prebuild --clean`, then rebuild |
 | Port 8081 busy | an older Metro (for example the web one) is still running: stop it, or `npx expo start --port 8082` |
+
+## Android release build (for Google Play)
+The signing key is not in git. Get `.secrets/fitcheq-upload.keystore` and `.secrets/android-upload.env` from the team's KeePassXC (`fitcheq-accounts.kdbx`). The app's `plugins/withReleaseSigning.js` (run by `expo prebuild`) signs release builds with it when these variables are set:
+```bash
+cd native && npx expo prebuild --platform android --no-install      # once, or after changing app.json or plugins
+cd android && set -a && . ../../.secrets/android-upload.env && set +a
+SENTRY_DISABLE_AUTO_UPLOAD=true EXPO_PUBLIC_APP_ENV=prod NODE_ENV=production ./gradlew :app:bundleRelease     # android/app/build/outputs/bundle/release/app-release.aab
+```
+Upload the `.aab`. Raise `versionCode` in `android/app/build.gradle` or `android.versionCode` in `app.json` for every upload (Play refuses a repeat). Without the variables the build is signed with the debug key and Gradle prints a warning; never upload that one. Use Play App Signing: Google keeps the final app key and this file is only the upload key.
+
+For logs and crash reports from a release build, also set `EXPO_PUBLIC_SENTRY_DSN` (a GlitchTip DSN; see the README for source maps). See "Logging and diagnostics" in `README.md`.

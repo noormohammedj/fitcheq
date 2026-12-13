@@ -39,7 +39,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning",
+      "@sentry/react-native/expo"
     ],
     "experiments": {
       "typedRoutes": true

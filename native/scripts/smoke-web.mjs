@@ -8,6 +8,7 @@
 //   npm run smoke:web -- --verbose     also list the passing checks
 //   DUMP=1 npm run smoke:web           print each page's visible text (to choose or debug the expected text)
 //
+// It tests the prod build (`npm run export:web`), which has no sample logins.
 // Needs Chrome, Chromium or Brave (CHROME=/path to choose one; CI=1 adds --no-sandbox). Exit code 1 if anything fails.
 import { createServer } from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
@@ -219,15 +220,17 @@ async function layoutChecks(role, { s, ev, ok, until, click, text }) {
     ok(!!first && first.left >= 0 && first.left < 40, 'the day strip on a member’s plan starts at Today');
     await width(1280);
   }
+  // the prod build has no shared sample logins: the walkthrough lists none, and a #as= link leaves the sign-in form empty
+  // (the staging shortcuts are covered by the component tests)
   if (role === 'owner') {
     await s('Page.navigate', { url: `${origin}/start/` });
-    ok(await until(async () => (await ev(`document.querySelectorAll('a[href^="../#as="]').length`)) === 3), 'the walkthrough page at /start/ lists the three trial logins');
+    ok(await until(async () => (await ev(`document.getElementById('vid') !== null`)) === true), 'the walkthrough page at /start/ opens');
+    ok(await until(async () => (await ev(`document.querySelectorAll('a[href^="../#as="]').length + document.querySelectorAll('[data-needs-logins]').length`)) === 0), 'the walkthrough page shows no sample logins');
   }
-  // signed out: the walkthrough's #as= link fills in that trial login
-  const phone = { owner: '9000000001', trainer: '9000000011', member: '9000000101' }[role];
   await s('Page.navigate', { url: 'about:blank' });
   await s('Page.navigate', { url: `${origin}/#as=${role}` });
-  ok(await until(async () => (await ev(`document.querySelector('input[aria-label="Mobile number"]')?.value`)) === phone && !!(await ev(`document.querySelector('input[type=password]')?.value`))), `the #as=${role} link fills in the sign-in form`);
+  ok(await until(async () => (await ev(`!!document.querySelector('input[aria-label="Mobile number"]')`)) === true), `the #as=${role} link opens the sign-in form`);
+  ok((await ev(`document.querySelector('input[aria-label="Mobile number"]').value + document.querySelector('input[type=password]').value`)) === '', `the #as=${role} link fills in nothing`);
 }
 
 // ---------- run ----------

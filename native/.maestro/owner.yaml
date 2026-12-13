@@ -1,5 +1,5 @@
 # Owner: every tab and every menu page, Events and Messages are switched off, then sign out.
-# Runs against the installed app (com.inraasolution.fitcheq) on one simulator or emulator, signed in with the trial buttons. Read-only: it only
+# Runs against the installed app (com.inraasolution.fitcheq) on one simulator or emulator, signed in with a typed login (pass it with `-e PHONE=… -e PASSWORD=…`; the prod build has no sign-in buttons). Read-only: it only
 # opens screens and reads them; it never saves anything. Release builds use the PROD project, so keep it that way.
 appId: com.inraasolution.fitcheq
 ---
@@ -8,7 +8,11 @@ appId: com.inraasolution.fitcheq
 - extendedWaitUntil:
     visible: "Sign in"
     timeout: 30000
-- tapOn: "Owner"
+- tapOn: "Mobile number"
+- inputText: ${PHONE}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
 - tapOn:
     text: "Sign in"
     index: 1
