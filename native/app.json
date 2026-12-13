@@ -40,7 +40,8 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "@sentry/react-native/expo"
     ],
     "experiments": {
       "typedRoutes": true

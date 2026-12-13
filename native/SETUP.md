@@ -141,6 +141,8 @@ The signing key is not in git. Get `.secrets/fitcheq-upload.keystore` and `.secr
 ```bash
 cd native && npx expo prebuild --platform android --no-install      # once, or after changing app.json or plugins
 cd android && set -a && . ../../.secrets/android-upload.env && set +a
-EXPO_PUBLIC_APP_ENV=prod NODE_ENV=production ./gradlew :app:bundleRelease     # android/app/build/outputs/bundle/release/app-release.aab
+SENTRY_DISABLE_AUTO_UPLOAD=true EXPO_PUBLIC_APP_ENV=prod NODE_ENV=production ./gradlew :app:bundleRelease     # android/app/build/outputs/bundle/release/app-release.aab
 ```
 Upload the `.aab`. Raise `versionCode` in `android/app/build.gradle` or `android.versionCode` in `app.json` for every upload (Play refuses a repeat). Without the variables the build is signed with the debug key and Gradle prints a warning; never upload that one. Use Play App Signing: Google keeps the final app key and this file is only the upload key.
+
+For logs and crash reports from a release build, also set `EXPO_PUBLIC_SENTRY_DSN` (a GlitchTip DSN; see the README for source maps). See "Logging and diagnostics" in `README.md`.

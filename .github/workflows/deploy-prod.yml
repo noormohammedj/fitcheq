@@ -39,6 +39,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run export:web:prod      # custom domain, so no base path
+        env:
+          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN }}   # GlitchTip DSN: where critical errors go (public by design); empty = nothing is sent
       - name: Keep the custom domain, and let a reload on any page open the app
         run: |
           cp ../CNAME dist/CNAME

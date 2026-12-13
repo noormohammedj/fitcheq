@@ -44,4 +44,6 @@ export const CONFIG = {
   env: chosen,
   ...ENVIRONMENTS[chosen],
   loginDomain: 'login.fitcheq.inraasolution.com', // phone numbers map to <phone>@<loginDomain>
+  // Where logs and errors are sent (Sentry). A DSN is public by design, like the anon key. Empty = nothing leaves the device.
+  sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN || '',
 };

@@ -44,6 +44,7 @@ jobs:
         env:
           EXPO_BASE_PATH: ${{ steps.pages.outputs.base_path }}   # "/fitcheq", or empty on a custom domain
           EXPO_PUBLIC_APP_URL: ${{ steps.pages.outputs.base_url }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN }}   # GlitchTip DSN: where critical errors go (public by design); empty = nothing is sent
           # staging's sample logins (owner, trainer, member) are shown on the staging site on purpose, to help testing.
           # They belong to the staging project only. Set them as repository VARIABLES (not secrets): Settings > Secrets and variables > Actions.
           EXPO_PUBLIC_STAGING_OWNER_PASSWORD: ${{ vars.STAGING_OWNER_PASSWORD }}

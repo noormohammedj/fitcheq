@@ -70,6 +70,46 @@ opens every tab and menu page, checks each page's content, and signs out. They a
 (`npx expo run:ios --configuration Release` or `npx expo run:android --variant release`, which use the prod project). Run one with
 `maestro test -e PHONE=<number> -e PASSWORD=<password> .maestro/member.yaml` (for the sample gym, take them from `.secrets/<env>.trial-logins.md`; a release build uses the prod project, so prefer the member or trainer login and keep it read-only). Add `--device <id>` if more than one device is running. Not part of CI.
 
+## Logging and diagnostics
+All three apps (web, Android, iOS) log through one module, `src/lib/log.ts`. **Only critical events leave the device**, and they go to **GlitchTip** (an open-source error tracker that accepts the Sentry SDK) when `EXPO_PUBLIC_SENTRY_DSN` is set at build time. With no DSN, nothing leaves the device and the app behaves the same (this is how tests and a fresh checkout run).
+
+**What is reported (critical only)**
+| Reported as an issue | When |
+| --- | --- |
+| Crashes and unhandled errors | native crashes and JS exceptions on Android and iOS, `window.onerror` and unhandled promise rejections on the web |
+| `ui.screen_crashed`, `ui.app_crashed` | a page or the whole app failed while drawing |
+| `net.server_error` | Supabase answered with a 5xx, named by what failed (for example `db/fq_members 503`) |
+
+Everything else stays on the device: warnings (`net.failed` no connection, `net.client_error`, `net.slow`, `auth.signin.failed`, `session.*`, `query.failed`, `ui.error_shown`), usage (`screen.view`, `db.write`, `function.call`, `admin.call`, `app.state`, `preview.started`) and every database read. They print to the console on staging and in development, and the last 150 travel as **breadcrumbs** with a critical event, so a report shows what the person did and which calls failed just before the problem. No structured logs, performance traces or session pings are sent.
+
+Every report carries `environment` (`staging` or `prod`), `platform`, `app_version`, and, once signed in, an anonymous user id (the profile uuid) plus `role` and `gym` tags.
+
+**The free plan: 1,000 events a month.** To stay inside it, reporting is throttled in `log.ts`: connection trouble (`Network request failed`, `Failed to fetch`, aborted requests) is ignored, the same problem is reported at most once every 10 minutes, and one app session sends at most 15 events. If a month's quota is used up, the tracker drops further events (the apps are not affected); move to a paid plan or self-host GlitchTip if that happens.
+
+**Privacy rules (enforced in `src/lib/telemetry/scrub.ts`, with tests)**
+- Never logged: phone numbers, names, emails, passwords, tokens, keys, message text, request or response bodies, query values, headers, cookies, IP address, screen recordings.
+- Values under keys like `phone`, `name`, `email`, `password`, `token`, `label`, `text` are replaced with `[redacted]`. Phone numbers, emails, JWTs, Supabase keys and `Fit-xxxx-xxxx` passwords inside any string are replaced too. The same scrub runs again on every event just before it is sent.
+- Taps are recorded as component types only, because a button label can be a person's name.
+- When adding an event, put short facts in the data (`{ table, status, ms }`), never text a person typed or a person's details.
+
+**Using it**
+```ts
+import { log } from '@/lib/log';
+log.event('plan.saved', { days: 3 });                 // something a person did (device only, a breadcrumb)
+log.warn('net.slow', { target: 'fq_members', ms });   // worth a look (device only)
+log.error('import.failed', err, { rows: 40 });        // CRITICAL: reported as an issue
+const done = log.time('report.build'); /* ... */ done({ ok: true });
+```
+Use `log.error` sparingly: every call can use one of the month's 1,000 events.
+
+**Setting it up (once)**
+1. Create a free account and an organization at glitchtip.com, then a project of platform "React Native" (one project is enough; `environment` separates staging from prod). Copy its DSN: it is public by design, like the Supabase anon key.
+2. Web: set the repository variable `SENTRY_DSN` to that DSN (Settings > Secrets and variables > Actions > Variables) in the fork (staging) and in the main repository (prod). The deploy workflows pass it to the build.
+3. Android and iOS: set `EXPO_PUBLIC_SENTRY_DSN` as an EAS environment variable (`eas env:create`), or in the shell for local release builds.
+4. Readable stack traces on phones need source maps uploaded at build time. Until you set that up, local builds should set `SENTRY_DISABLE_AUTO_UPLOAD=true` so the build does not try to upload. GlitchTip counts each uploaded megabyte as an event, so check its source-map documentation before turning uploads on.
+
+**Debugging a report:** open the issue in GlitchTip and read its breadcrumbs. To follow one person, filter by the anonymous user id. For problems that are not crashes ("it does not work"), use the console output on staging or a debug build, where warnings print in full.
+
 The same steps run on every pull request in `.github/workflows/test.yml` (job `native`). Those tests never touch Supabase.
 
 Two checks that do, run by hand only: `npm run staging:check` signs in to staging and exercises the saves, the admin actions, the login hardening and the start-up check for switched-off and removed people, and

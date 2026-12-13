@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fw } from '@/theme/tokens';
 import { errorText } from '@/auth/auth';
+import { log } from '@/lib/log';
 
 interface ToastApi { toast: (msg: string, bad?: boolean) => void; fail: (e: unknown) => void }
 const Ctx = createContext<ToastApi>({ toast: () => {}, fail: () => {} });
@@ -18,7 +19,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setT({ msg, bad });
     timer.current = setTimeout(() => setT(null), bad ? 4200 : 2200);
   }, []);
-  const fail = useCallback((e: unknown) => toast(errorText(e), true), [toast]);
+  const fail = useCallback((e: unknown) => { log.warn('ui.error_shown', { error: e instanceof Error ? e : errorText(e) }); toast(errorText(e), true); }, [toast]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const api = useMemo(() => ({ toast, fail }), [toast, fail]);
   return (
