@@ -135,3 +135,12 @@ None of these touch Supabase.
 | Sign-in still says "(staging)" after switching to prod (or the other way round) | The environment is fixed when Metro bundles the app. Stop Metro, start it again with `EXPO_PUBLIC_APP_ENV=prod npm run android -- --clear` (or `npm run ios -- --clear`), then reload the app with `r` in the Metro terminal. If it persists, force-stop and reopen the app (`adb shell am force-stop com.inraasolution.fitcheq` on Android). Live is shared with Plotskart: keep to read-only use |
 | Odd native errors after upgrading a package | `npx expo prebuild --clean`, then rebuild |
 | Port 8081 busy | an older Metro (for example the web one) is still running: stop it, or `npx expo start --port 8082` |
+
+## Android release build (for Google Play)
+The signing key is not in git. Get `.secrets/fitcheq-upload.keystore` and `.secrets/android-upload.env` from the team's KeePassXC (`fitcheq-accounts.kdbx`). The app's `plugins/withReleaseSigning.js` (run by `expo prebuild`) signs release builds with it when these variables are set:
+```bash
+cd native && npx expo prebuild --platform android --no-install      # once, or after changing app.json or plugins
+cd android && set -a && . ../../.secrets/android-upload.env && set +a
+EXPO_PUBLIC_APP_ENV=prod NODE_ENV=production ./gradlew :app:bundleRelease     # android/app/build/outputs/bundle/release/app-release.aab
+```
+Upload the `.aab`. Raise `versionCode` in `android/app/build.gradle` or `android.versionCode` in `app.json` for every upload (Play refuses a repeat). Without the variables the build is signed with the debug key and Gradle prints a warning; never upload that one. Use Play App Signing: Google keeps the final app key and this file is only the upload key.

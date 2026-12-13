@@ -46,6 +46,7 @@ Nothing secret is committed. The real values live in the team's KeePassXC databa
 | `.secrets/prod.trial-logins.md` | The shared Prozone sample logins (to be switched off) | **fitcheq-prod.kdbx** | Same as above |
 | `.secrets/<env>.owners/` | The login message made for each new gym owner by `onboard:owner` | Generated locally; send it to the owner, then delete it | The operator |
 | Fork repository variables `STAGING_OWNER_PASSWORD`, `STAGING_TRAINER_PASSWORD`, `STAGING_MEMBER_PASSWORD` | The staging site's sign-in buttons. They end up in the public page on purpose. | GitHub: Settings > Secrets and variables > Actions > Variables | Whoever changes the staging logins |
+| `.secrets/fitcheq-upload.keystore` and `.secrets/android-upload.env` | The Android **upload key** for Google Play (alias `fitcheq-upload`): signs every release `.aab`. Losing it means asking Google to reset the upload key. | **fitcheq-accounts.kdbx**, as attachments, plus a second offline copy | Owners and admins only |
 | GitHub, Expo/EAS, Apple Developer, Google Play, domain registrar and DNS logins | Hosting, builds, store releases, the custom domain | KeePassXC database **fitcheq-accounts.kdbx** | Owners and admins |
 
 The Supabase anon key and project URLs are public by design and are also written in `native/src/config.ts`. Service-role keys, access tokens and the database password are not: never put them in the app, in a commit, in chat, or in a GitHub Actions variable.

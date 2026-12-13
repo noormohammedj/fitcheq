@@ -6,3 +6,4 @@ supabase/.branches/
 node_modules/
 *.kdbx
 *.keyx
+*.keystore
