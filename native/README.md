@@ -29,7 +29,7 @@ Two environments, `staging` and `prod`. The code is the same in both; the enviro
 | Project URL, keys, tokens (git-ignored; same variable names in both) | `.secrets/staging.env` | `.secrets/prod.env` |
 | Sample-gym logins | `.secrets/staging.trial-logins.md` | `.secrets/prod.trial-logins.md` |
 | Start / export web | `npm run web`, `npm run export:web:staging` | `npm run web:prod`, `npm run export:web` |
-| Checks | `npm run staging:check` (writes, then cleans up) | `npm run prod:read` (read only) |
+| Checks | `npm run staging:check` (writes, then cleans up), `npm run staging:workflows` (full journey, keeps two test people) | `npm run prod:read` (read only) |
 
 Rules: every script reads secrets through `scripts/lib/secrets.mjs`, which refuses a `staging.env` that mentions the prod project. Database
 changes and the Edge Function go to staging first, are tested, and only then go to prod as a separate step. `*.remote.ts` files talk to a real
@@ -112,7 +112,7 @@ Use `log.error` sparingly: every call can use one of the month's 1,000 events.
 
 The same steps run on every pull request in `.github/workflows/test.yml` (job `native`). Those tests never touch Supabase.
 
-Two checks that do, run by hand only: `npm run staging:check` signs in to staging and exercises the saves, the admin actions, the login hardening and the start-up check for switched-off and removed people, and
+Three checks that do, run by hand only (never in CI, they need the `.secrets` files): `npm run staging:check` signs in to staging and exercises the saves, the admin actions, the login hardening and the start-up check for switched-off and removed people, `npm run staging:workflows` runs the whole journey with a new trainer and member (owner creates them, trainer builds templates and assigns plans, member follows them, owner takes payments and manages the logins; the two people are kept and their logins go to `.secrets/staging.workflow-logins.md`), and
 `npm run prod:read` sends the app's read queries to prod with every write refused.
 
 The expected values in the tests were read from the **old app** running on the same sample data, not from this app's own output, so a test that
