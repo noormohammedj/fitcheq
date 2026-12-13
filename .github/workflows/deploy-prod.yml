@@ -1,11 +1,13 @@
 # Publishes the Expo web app, with PROD settings, to https://fitcheq.inraasolution.com (the GitHub Pages site of the main repository).
 # It replaces the old plain-JS app at the site root. It runs only in the main repository, never in a fork.
-# Started by hand for now (Actions tab > Run workflow). Once the new site is checked, add `push: branches: [main]` below
-# so every merge to main publishes it.
-# One-time setup in the main repository: Settings > Pages > Source: "GitHub Actions" (keep the custom domain);
-# Settings > Environments > github-pages: allow the branch(es) it may deploy from.
+# Runs on every merge to main (main only changes through pull requests), and by hand from the Actions tab > Run workflow.
+# The tests run first, so a failing build never replaces the live site; the previous version stays up until a deploy succeeds.
+# One-time setup in the main repository (done): Settings > Pages > Source: "GitHub Actions" (keep the custom domain);
+# Settings > Environments > github-pages: allow the branch(es) it may deploy from (main).
 name: Deploy prod to GitHub Pages
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
