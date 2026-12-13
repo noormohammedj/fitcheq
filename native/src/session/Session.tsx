@@ -27,11 +27,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [preview, setPreview] = useState<PreviewRole | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
 
-  const boot = useCallback(async () => {
+  // returns the reason it failed, or null when it worked
+  const boot = useCallback(async (): Promise<string | null> => {
     try {
       const m = await loadMe();
       setMe(m); setStatus(m ? 'in' : 'out'); setBootError(null);
-    } catch (e) { setMe(null); setStatus('out'); setBootError(errorText(e)); qc.clear(); log.clearUser(); }
+      return null;
+    } catch (e) { const why = errorText(e); setMe(null); setStatus('out'); setBootError(why); qc.clear(); log.clearUser(); return why; }
   }, [qc]);
 
   const startPreview = useCallback(async (role: PreviewRole) => {
@@ -52,7 +54,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => { off = true; subscription.unsubscribe(); };
   }, [boot, startPreview, qc]);
 
-  const signIn = useCallback(async (phone: string, password: string) => { await doSignIn(phone, password); await boot(); }, [boot]);
+  // if loading who they are fails (for example the owner switched the login off), throw the reason so the sign-in screen shows it and lets them try again
+  const signIn = useCallback(async (phone: string, password: string) => {
+    await doSignIn(phone, password);
+    const why = await boot();
+    if (why) throw new Error(why);
+  }, [boot]);
 
   const signOut = useCallback(async () => {
     if (preview) { setClient(null); setPreview(null); clearHash(); setMe(null); setStatus('out'); qc.clear(); return; }
