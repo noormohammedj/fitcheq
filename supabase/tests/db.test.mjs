@@ -238,7 +238,7 @@ async function extraChecks() {
   // profiles and roles
   ok(((await as('m', 'select full_name from fq_profiles')).rows.map((r) => r.full_name).sort().join()) === 'Coach Ravi,Owner,Ravi', 'member sees only themselves and staff');
   ok((await as('t', 'select * from fq_profiles')).rows.length === 4 && (await as('x', 'select * from fq_profiles')).rows.length === 1, 'staff see their gym’s people; another gym sees only its own');
-  ok(((await as('m', `insert into fq_profiles(id, gym_id, role, full_name, phone) values (gen_random_uuid(), $1, 'admin', 'Sneaky', '99')`, [G1])).error || '').includes('row-level security'), 'a signed-in user cannot create profiles');
+  ok(((await as('m', `insert into fq_profiles(id, gym_id, role, full_name, phone) values (gen_random_uuid(), $1, 'admin', 'Sneaky', '99')`, [G1])).error || '').match(/row-level security|permission denied/), 'a signed-in user cannot create profiles');
   await as('m', `update fq_profiles set role = 'admin' where id = $1`, [U.m]);
   ok((await sa(`select role from fq_profiles where id = $1`, [U.m])).rows[0].role === 'member', 'member cannot promote themselves');
   ok(!!(await sa(`insert into fq_profiles(id, gym_id, role, full_name, phone) values ($1, $2, 'member', 'Dup', '3')`, [U.x, G1])).error, 'a mobile number can only have one login');
@@ -251,7 +251,16 @@ async function extraChecks() {
   const tid = '00000000-0000-0000-0000-0000000000e1';
   await sa(`insert into auth.users values ($1, 'trial@x')`, [tid]);
   await sa(`insert into fq_profiles(id, gym_id, role, full_name, phone) values ($1, $2, 'trainer', 'Trial Trainer', '9000000011')`, [tid, G1]);
-  ok((await as('a', `update fq_profiles set active = false, phone = '9000000099' where id = $1 returning id`, [tid])).rows.length === 1, 'CURRENT BEHAVIOR: the owner can switch off or renumber a trial login directly, skipping the function’s protection');
+  // fixed by 20261213000000_fitcheq_login_hardening: logins change only through the owner-only function, so its trial-login protection cannot be skipped
+  for (const col of [`active = false`, `phone = '9000000099'`, `role = 'member'`]) {
+    const r = await as('a', `update fq_profiles set ${col} where id = $1 returning id`, [tid]);
+    ok(!!r.error && /permission denied/i.test(r.error), `the owner cannot change a login’s ${col.split(' ')[0]} straight on the table (${(r.error || 'allowed').slice(0, 40)})`);
+  }
+  const trial = (await sa(`select active, phone, role from fq_profiles where id = $1`, [tid])).rows[0];
+  ok(trial.active === true && trial.phone === '9000000011' && trial.role === 'trainer', 'the trial login is unchanged after those attempts');
+  ok(!(await as('a', `update fq_profiles set full_name = 'Trial Coach' where id = $1`, [tid])).error, 'the owner can still correct a name');
+  ok(!!(await as('a', `insert into fq_profiles(id, gym_id, role, full_name, phone) values (gen_random_uuid(), $1, 'member', 'X', '9111111111')`, [G1])).error
+    && !!(await as('a', `delete from fq_profiles where id = $1`, [tid])).error, 'the owner cannot create or delete a profile straight on the table either');
   ok(!(await as('x', `insert into fq_payments(gym_id, member_id, amount_paise, period_until) values ($1,$2,100,'2098-01-01')`, [G2, U.m])).error
     && iso((await sa(`select paid_until from fq_members where profile_id = $1`, [U.m])).rows[0].paid_until) === '2098-01-01', 'CURRENT BEHAVIOR: another gym’s owner can attach a payment to this gym’s member and change their paid_until');
   ok(!(await wt('x', 30, 51, U.m, G2)).error && (await cur()) === 51, 'CURRENT BEHAVIOR: another gym’s owner can log a weight for this gym’s member and change their current weight');

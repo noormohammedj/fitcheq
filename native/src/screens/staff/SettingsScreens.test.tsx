@@ -113,11 +113,40 @@ describe('Trainers', () => {
     expect(screen.queryByText('Reset password for Karthik Selvam')).toBeNull();
   });
 
+  test('Switch off login keeps the trainer and their history but marks the login off, and Switch on brings it back', async () => {
+    await open();
+    expect(screen.getAllByRole('button', { name: 'Switch off login' })).toHaveLength(2);
+    await fireEvent.press(within(card('Karthik Selvam')).getByRole('button', { name: 'Switch off login' }));
+    await toastShows('Login switched off');
+    await waitFor(() => expect(screen.getByText('Strength and muscle gain · login off')).toBeTruthy());
+    expect(screen.getByText('2 trainers')).toBeTruthy();                       // still listed: switching off is not removing
+    await fireEvent.press(within(card('Karthik Selvam')).getByRole('button', { name: 'Switch on login' }));
+    await toastShows('Login switched on');
+    await waitFor(() => expect(screen.queryByText('Strength and muscle gain · login off')).toBeNull());
+  });
+
+  test('Generate another gives a fresh temporary password in the reset and add sheets', async () => {
+    await open();
+    await fireEvent.press(within(card('Karthik Selvam')).getByRole('button', { name: 'Reset password' }));
+    await screen.findByText('Reset password for Karthik Selvam');
+    await type('New password', 'typed-by-hand');
+    await fireEvent.press(screen.getByRole('button', { name: 'Generate another' }));
+    expect(screen.getByLabelText('New password').props.value).toMatch(/^Fit-[a-z0-9]{4}-[a-z0-9]{4}$/);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Close' })[0]);
+    await waitFor(() => expect(screen.queryByText('Reset password for Karthik Selvam')).toBeNull());
+    await fireEvent.press(screen.getByRole('button', { name: 'Add trainer' }));
+    expect(await screen.findByText('Give this to the trainer. They can change it in the app.')).toBeTruthy();
+    await type('Temporary password', 'typed-by-hand');
+    await fireEvent.press(screen.getByRole('button', { name: 'Generate another' }));
+    expect(screen.getByLabelText('Temporary password').props.value).toMatch(/^Fit-[a-z0-9]{4}-[a-z0-9]{4}$/);
+  });
+
   test('Remove warns that clients stay with no trainer, then removes the trainer', async () => {
     await open();
     await fireEvent.press(within(card('Karthik Selvam')).getByRole('button', { name: 'Remove' }));
     await screen.findByText('Remove Karthik Selvam?');
-    expect(screen.getByText('Their login is deleted. Their 2 clients stay in the gym with no trainer, so assign them to someone else. Workouts they wrote stay.')).toBeTruthy();
+    expect(screen.getByText('Their login is deleted for good. Their 2 clients stay in the gym with no trainer, so assign them to someone else. Workouts they wrote stay.')).toBeTruthy();
+    expect(screen.getByText('If they may come back, use Switch off login instead: it stops them signing in and keeps everything.')).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Remove' }).slice(-1)[0]);
     await toastShows('Karthik Selvam removed');
     await waitFor(() => expect(screen.getByText('1 trainers')).toBeTruthy());

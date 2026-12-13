@@ -10,8 +10,8 @@ Nothing has been run on a real Android or iOS device yet, so expect some first-r
 - Expo SDK 58, React Native 0.88, new architecture on, routing with Expo Router.
 - There are no `android/` or `ios/` folders in the repository. Expo generates them (`expo prebuild`, or implicitly `expo run:android` / `expo run:ios`).
 - Bundle id: `com.inraasolution.fitcheq` on both platforms (`app.json`).
-- `eas.json` has three profiles: `development` and `preview` use the **staging** Supabase project, `production` uses **live**.
-- `npm start`, `npm run android`, `npm run ios` and debug builds all use staging. Only EAS `production` builds and `npm run export:web` use live.
+- `eas.json` has three profiles: `development` and `preview` use the **staging** Supabase project, `production` uses **prod**.
+- `npm start`, `npm run android`, `npm run ios` and debug builds all use staging. Only EAS `production` builds and `npm run export:web` use prod.
 
 ## 1. Tools (Mac)
 
@@ -44,26 +44,26 @@ On Linux only the Android part applies: install a JDK 17 and the Android command
 
 ## 2. Get the code
 
-The work flows fork `staging` -> live `main`: dev changes are merged into the fork's `staging` branch (which deploys the staging web site),
-and after testing a PR goes from `staging` to the live repository's `main`.
+The work flows fork `staging` -> upstream `main`: dev changes are merged into the fork's `staging` branch (which deploys the staging web site),
+and after testing a PR goes from `staging` to the upstream repository's `main`.
 
-Clone your fork (it becomes `origin`), then add the live repository as `upstream`. Use your own GitHub user in the first URL.
+Clone your fork (it becomes `origin`), then add the upstream repository as `upstream`. Use your own GitHub user in the first URL.
 
 ```bash
 git clone git@github.com:<your-github-user>/fitcheq.git
 cd fitcheq
-git remote add upstream git@github.com:noormohammedj/fitcheq.git   # the live repository
-git fetch upstream && git checkout -b main upstream/main           # start from the live main
+git remote add upstream git@github.com:noormohammedj/fitcheq.git   # the upstream (prod) repository
+git fetch upstream && git checkout -b main upstream/main           # start from the upstream main
 cd native
 npm ci
 ```
 
-(`git clone` already names the fork `origin`, so adding the live repository as a second `origin` fails with "remote origin already exists".)
+(`git clone` already names the fork `origin`, so adding the upstream repository as a second `origin` fails with "remote origin already exists".)
 
 ## 3. Staging logins (optional)
 
 The trial-login buttons on the sign-in screen read three passwords from a git-ignored file in the repository root,
-`.secrets/trial-logins.test.md`. Copy that file from the old machine, or ask the project owner for it (it is not in git), then:
+`.secrets/staging.trial-logins.md`. Copy that file from the old machine, or ask the project owner for it (it is not in git), then:
 
 ```bash
 npm run staging:logins    # writes native/.env.development.local (git-ignored)
@@ -71,7 +71,7 @@ npm run staging:logins    # writes native/.env.development.local (git-ignored)
 
 Without it the app still runs, but the staging sign-in has no trial buttons and you need a real staging login.
 
-- The file must be the **staging** one, `trial-logins.test.md`. The sheet for the live site (`trial-logins.md`) has different accounts and passwords, and
+- The file must be the **staging** one, `staging.trial-logins.md`. The sheet for the prod site (`prod.trial-logins.md`) has different accounts and passwords, and
   staging answers "mobile number or password wrong" to them.
 - The sample-data preview (nothing is saved or sent) works **on web only**, because it is switched on by the `#preview=` part of the address:
   open `http://localhost:8081/#preview=member` (or `owner`, `trainer`). Phones have no address bar, so on a phone you sign in for real.
@@ -102,7 +102,7 @@ npm i -g eas-cli
 eas login
 eas build --profile development --platform android   # installable APK, staging data
 eas build --profile preview --platform android       # internal-test APK, staging data
-eas build --profile production --platform android    # LIVE data; store release (autoincrements the version)
+eas build --profile production --platform android    # PROD data; store release (autoincrements the version)
 ```
 
 `--platform ios` works the same way and needs the Apple account. `development` iOS builds are Simulator builds (`"ios": {"simulator": true}`).
@@ -132,6 +132,6 @@ The root `npm run test:e2e` covers the old JS web app. None of these touch Supab
 | `pod install` fails or the iOS build cannot find a pod | `cd ios && pod install`, or `npx expo prebuild --clean` |
 | Xcode says no signing team (real iPhone only) | choose a team in Xcode > Signing, or use the Simulator |
 | Metro serves stale code | `npx expo start --clear` |
-| Sign-in still says "(staging)" after switching to live (or the other way round) | The environment is fixed when Metro bundles the app. Stop Metro, start it again with `EXPO_PUBLIC_APP_ENV=live npm run android -- --clear` (or `npm run ios -- --clear`), then reload the app with `r` in the Metro terminal. If it persists, force-stop and reopen the app (`adb shell am force-stop com.inraasolution.fitcheq` on Android). Live is shared with Plotskart: keep to read-only use |
+| Sign-in still says "(staging)" after switching to prod (or the other way round) | The environment is fixed when Metro bundles the app. Stop Metro, start it again with `EXPO_PUBLIC_APP_ENV=prod npm run android -- --clear` (or `npm run ios -- --clear`), then reload the app with `r` in the Metro terminal. If it persists, force-stop and reopen the app (`adb shell am force-stop com.inraasolution.fitcheq` on Android). Live is shared with Plotskart: keep to read-only use |
 | Odd native errors after upgrading a package | `npx expo prebuild --clean`, then rebuild |
 | Port 8081 busy | an older Metro (for example the web one) is still running: stop it, or `npx expo start --port 8082` |

@@ -69,6 +69,7 @@ export function MemberSheet({ member, people: P, onClose, onRemove, onCreated }:
           <View style={{ gap: 4 }}>
             <Field label="Temporary password" value={password} onChangeText={setPassword} required />
             <T muted small>Give this to the member. They can change it in the app.</T>
+            <View style={{ flexDirection: 'row' }}><Button small label="Generate another" onPress={() => setPassword(genPass())} /></View>
           </View>
         )}
         <Two><SelectField label="Trainer" value={trainer} options={trainers} onChange={setTrainer} /><SelectField label="Diet" value={diet} options={DIETS} onChange={setDiet} /></Two>

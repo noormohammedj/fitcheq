@@ -3,12 +3,12 @@
 //  - fee plans Monthly / Quarterly / Half-yearly / Annual (only if the gym has none) and links members by plan name
 //  - each member's own meals from 10 days ago to 7 days ahead, copied from the gym's diet templates
 //    for their veg / non-veg choice; days that already have meals are left alone
-//   node scripts/upgrade-v2.mjs [gym name]      (reads keys from .secrets/keys.json)
+//   node scripts/upgrade-v2.mjs [gym name]      (prod; reads .secrets/prod.env)
 import { createClient } from '@supabase/supabase-js';
-import { readFileSync } from 'node:fs';
+import { loadEnv } from './lib/secrets.mjs';
 
-const keys = JSON.parse(readFileSync(new URL('../.secrets/keys.json', import.meta.url), 'utf8'));
-const sb = createClient('https://yyrxjsqhmfoncunjurga.supabase.co', keys.find((x) => x.name === 'service_role').api_key, { auth: { persistSession: false } });
+const env = loadEnv('prod');
+const sb = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const must = async (p) => { const r = await p; if (r.error) throw r.error; return r.data; };
 const pad = (n) => String(n).padStart(2, '0');
 const key = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());

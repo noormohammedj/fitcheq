@@ -32,6 +32,7 @@ window.FQE2E = async function (role) {
       ok(!!panel('Trainers') && $$('.li', panel('Trainers')).length === 2 && $$('.sbar', panel('Trainers')).length === 2, 'trainer scores on the overview');
       ok(!!panel('Members at risk') && !!panel('Payments to collect'), 'members at risk and payments to collect');
       ok(!!byText('.snav .nav', 'Trainers') && !!byText('.snav .nav', 'Fee plans') && !!byText('.snav .nav', 'Gym and hours'), 'owner sees Trainers, Fee plans and Gym and hours');
+      ok(!!byText('.snav .navfoot .nav', 'Password') && !!byText('.snav .navfoot .nav', 'Sign out'), 'the owner can change their own password (Password is in the menu)');
     });
     await step('trainers: add', async () => {
       await nav('Trainers');
@@ -178,6 +179,7 @@ window.FQE2E = async function (role) {
     await step('today', async () => {
       ok(byText('.smain h1', 'Today') && byText('.kpis div', 'Came today') && byText('.kpis div', 'Away 3+ days'), 'trainer starts on Today with attendance numbers');
       ok(!byText('.snav .nav', 'Trainers') && !byText('.snav .nav', 'Fee plans') && !byText('.snav .nav', 'Gym and hours'), 'trainer does not see owner settings');
+      ok(!!byText('.snav .navfoot .nav', 'Password') && !!byText('.snav .navfoot .nav', 'Sign out'), 'a trainer can change their own password (Password is in the menu)');
       ok(txt(panel('Attendance')).includes('Arjun') && !txt(panel('Attendance')).includes('Rahul'), 'attendance shows only the trainer’s own clients');
       ok(!!$('.myperf') && /\d+/.test(txt($('.myperf .sbar b'))) && txt($('.myperf')).includes('away clients reminded'), 'trainer sees their own follow-up score');
       ok(!!byText('.kpis div', 'Plans ready'), 'and how many clients have plans for the next 3 days');
@@ -287,6 +289,12 @@ window.FQE2E = async function (role) {
   if (role === 'member') {
     await until(() => $('.member .top'));
     const tab = async (n) => { await click(byText('.mtabs button', n), 300); };
+    await step('a member can change their own password', async () => {
+      ok(!!byText('.snav .nav', 'Password'), 'a member has Password in the sidebar');
+      await tab('Gym');
+      ok(!!byText('.mscroll button', 'Change password') && !!byText('.mscroll button', 'Sign out'), 'the Gym tab has Change password and Sign out');
+      await tab('Today');
+    });
     await step('today', async () => {
       const meals = $$('.mscroll .meal');
       ok(meals.length === 5, 'today shows the member’s 5 meals');

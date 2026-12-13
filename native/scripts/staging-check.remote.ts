@@ -1,11 +1,11 @@
 /**
  * @jest-environment node
  */
-// Signs in to the TEST Supabase project and exercises every save through the app's own functions, reading each one back.
-// It changes data (and cleans up after itself), so it must never run against the live project. Not part of `npm test` or CI.
-//   npm run staging:check          needs ../.secrets/test.env and ../.secrets/trial-logins.test.md (made by scripts/staging-setup.mjs)
+// Signs in to the STAGING Supabase project and exercises every save through the app's own functions, reading each one back.
+// It changes data (and cleans up after itself), so it must never run against the prod project. Not part of `npm test` or CI.
+//   npm run staging:check          needs ../.secrets/staging.env and ../.secrets/staging.trial-logins.md (made by scripts/staging-setup.mjs)
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { loadMe, signIn } from '@/auth/auth';
+import { LOGIN_OFF, loadMe, signIn } from '@/auth/auth';
 import { loadMemberData, markWorkout as memberMarkWorkout, saveGoal, saveWeight, setMeal } from '@/data/member';
 import { createMember, loadMemberDetail, logWeight, recordPayment, removeUser, resetPassword, saveBody, saveMemberEdits, sendPaymentNotice, setLoginActive, type MemberDetailsInput } from '@/data/memberDetail';
 import { copyDay, fillWeek, loadDietPlans, markMeal, markWorkout, removeAssignment, saveDay } from '@/data/memberPlan';
@@ -16,17 +16,17 @@ import { addDays, key, monday, today } from '@/lib/dates';
 import { setClient } from '@/lib/supabase';
 import { send } from './nodeFetch';
 
-const LIVE_REF = 'yyrxjsqhmfoncunjurga';
+const PROD_REF = 'yyrxjsqhmfoncunjurga';
 const fs = jest.requireActual('node:fs') as { readFileSync(p: string, e: string): string };
 const secrets = (name: string) => fs.readFileSync(expect.getState().testPath!.replace(/native\/scripts\/[^/]+$/, '.secrets/' + name), 'utf8');
-const env = Object.fromEntries(secrets('test.env').split('\n').map((l) => l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)).filter((m): m is RegExpMatchArray => !!m).map((m) => [m[1], m[2]]));
+const env = Object.fromEntries(secrets('staging.env').split('\n').map((l) => l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)).filter((m): m is RegExpMatchArray => !!m).map((m) => [m[1], m[2]]));
 const URL_ = env.SUPABASE_URL ?? '', ANON = env.SUPABASE_ANON_KEY ?? '';
-if (!URL_ || !ANON || URL_.includes(LIVE_REF) || env.SUPABASE_PROJECT_REF === LIVE_REF) throw new Error('.secrets/test.env must name the TEST project, never the live one');
+if (!URL_ || !ANON || URL_.includes(PROD_REF) || env.SUPABASE_PROJECT_REF === PROD_REF) throw new Error('.secrets/staging.env must name the STAGING project, never prod');
 const ORIGIN = new URL(URL_).origin;
 
 const guarded: typeof fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
-  if (url.origin !== ORIGIN) throw new Error('Refused: only the test project may be contacted, not ' + url.origin);
+  if (url.origin !== ORIGIN) throw new Error('Refused: only the staging project may be contacted, not ' + url.origin);
   return send(url, init);
 };
 const testRunnerFetch = globalThis.fetch;
@@ -35,7 +35,7 @@ afterAll(async () => { for (const s of sessions.values()) await s.sb.auth.signOu
 
 const client = () => createClient(URL_, ANON, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: guarded } });
 const PHONES = { owner: '9000000001', trainer: '9000000011', member: '9000000101' } as const;
-const passwordOf = (mobile: string) => secrets('trial-logins.test.md').split('\n').map((l) => l.split('|').map((c) => c.trim())).find((c) => c[3] === mobile)![4];
+const passwordOf = (mobile: string) => secrets('staging.trial-logins.md').split('\n').map((l) => l.split('|').map((c) => c.trim())).find((c) => c[3] === mobile)![4];
 const sessions = new Map<string, { sb: SupabaseClient; me: Me }>();
 // act as this role from now on (signs in the first time)
 async function as(role: keyof typeof PHONES) {
@@ -52,7 +52,7 @@ const day = (n: number) => key(addDays(today(), n));
 const TAG = 'Staging check';
 
 test('refuses to contact any other project', async () => {
-  await expect(guarded('https://' + LIVE_REF + '.supabase.co/rest/v1/fq_gyms')).rejects.toThrow('only the test project');
+  await expect(guarded('https://' + PROD_REF + '.supabase.co/rest/v1/fq_gyms')).rejects.toThrow('only the staging project');
 });
 
 describe('sign-in and access', () => {
@@ -182,13 +182,13 @@ describe('owner saves', () => {
 });
 
 describe('owner’s login actions (the admin function)', () => {
-  const MEMBER = '9000000999', TRAINER = '9000000998', PASS = 'Check-' + Math.random().toString(36).slice(2, 10);
+  const MEMBER = '9000000999', TRAINER = '9000000998', MEMBER2 = '9000000996', PASS = 'Check-' + Math.random().toString(36).slice(2, 10);
   const profile = async (phone: string) => (await (await as('owner')).sb.from('fq_profiles').select('*').eq('phone', phone).maybeSingle()).data;
   const canSignIn = async (phone: string, pass: string) => {
     const sb = client(); setClient(sb);
     try { await signIn(phone, pass); const me = await loadMe(); await sb.auth.signOut({ scope: 'local' }); return !!me; } catch { return false; } finally { await as('owner'); }
   };
-  beforeAll(async () => { for (const p of [MEMBER, TRAINER, '9000000997']) { const old = await profile(p); if (old) await removeUser(old.id); } });
+  beforeAll(async () => { for (const p of [MEMBER, TRAINER, '9000000997', MEMBER2]) { const old = await profile(p); if (old) await removeUser(old.id); } });
 
   test('add, rename, reset password, switch off and on, and remove a member', async () => {
     await as('owner');
@@ -216,6 +216,47 @@ describe('owner’s login actions (the admin function)', () => {
     expect((await o.sb.from('fq_trainers').select('speciality').eq('profile_id', id).single()).data!.speciality).toBe('Mobility');
     await removeUser(id);
     expect(await profile(TRAINER)).toBeNull();
+  });
+  test('login hardening: the owner can still correct a name, but not a login’s number, on/off, role, or create or delete a profile directly', async () => {
+    const o = await as('owner');
+    const details = { speciality: 'Strength', experience_years: 3, certifications: null, slots: null, bio: null };
+    await createTrainer({ full_name: TAG, phone: TRAINER, password: PASS, details });
+    const t = (await profile(TRAINER))!;
+    try {
+      for (const change of [{ phone: '9000000995' }, { active: false }, { role: 'member' }]) {
+        const r = await o.sb.from('fq_profiles').update(change).eq('id', t.id).select('id');
+        expect(r.error?.message ?? 'allowed').toMatch(/permission denied/i);
+      }
+      const after = (await profile(TRAINER))!;
+      expect([after.phone, after.active, after.role]).toEqual([TRAINER, true, 'trainer']);
+      expect((await o.sb.from('fq_profiles').update({ full_name: TAG + ' fixed' }).eq('id', t.id).select('full_name').single()).data?.full_name).toBe(TAG + ' fixed');
+      expect((await o.sb.from('fq_profiles').insert({ id: crypto.randomUUID(), gym_id: o.gym, role: 'member', full_name: 'X', phone: '9000000994' })).error?.message ?? 'allowed').toMatch(/permission denied/i);
+      expect((await o.sb.from('fq_profiles').delete().eq('id', t.id)).error?.message ?? 'allowed').toMatch(/permission denied/i);
+      expect(await canSignIn(TRAINER, PASS)).toBe(true);                       // the login still works after all those attempts
+    } finally { await removeUser(t.id); }
+  });
+  test('start-up check against the real server: switched off and removed people get the switched-off message, switching back on restores sign-in', async () => {
+    await as('owner');
+    const details: MemberDetailsInput = { trainer_id: null, diet_type: 'veg', goal: 'fit', height_cm: 170, start_weight: 70, target_weight: 68, fee_plan_id: null, plan_name: null, fee_paise: null, paid_until: null };
+    const id = await createMember({ full_name: TAG, phone: MEMBER2, password: PASS, details, fee: '' });
+    const open = async () => { const sb = client(); setClient(sb); await signIn(MEMBER2, PASS); return sb; };
+    try {
+      const saved = await open();                                              // a person with a saved session, as the app has after a restart
+      expect((await loadMe())?.profile.role).toBe('member');
+      await as('owner'); await setLoginActive(id, false);
+      setClient(saved);
+      await expect(loadMe()).rejects.toThrow(LOGIN_OFF);                       // opening the app now
+      setClient(client());
+      await expect(signIn(MEMBER2, PASS)).rejects.toThrow(LOGIN_OFF);          // and signing in again
+      await as('owner'); await setLoginActive(id, true);
+      const back = await open();
+      expect((await loadMe())?.profile.role).toBe('member');
+      await as('owner'); await removeUser(id);
+      setClient(back);
+      await expect(loadMe()).rejects.toThrow(LOGIN_OFF);                       // removed while holding a saved session
+      setClient(client());
+      await expect(signIn(MEMBER2, PASS)).rejects.toThrow('Mobile number or password is wrong.');
+    } finally { await as('owner'); const left = await profile(MEMBER2); if (left) await removeUser(left.id); }
   });
   test('the shared trial logins are protected', async () => {
     await as('owner');

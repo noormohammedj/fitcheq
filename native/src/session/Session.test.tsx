@@ -20,10 +20,11 @@ let api: Api, authCb: ((ev: string) => void) | null, auth: Record<string, jest.M
 const unsubscribe = jest.fn();
 
 // the pieces loadMe() asks for: the session, the profile row and the gym row
-function stub(o: { session?: boolean; profile?: Record<string, unknown> | null; profileError?: { message: string }; signIn?: () => unknown } = {}) {
-  const { session = true, profile = PROFILE, profileError, signIn } = o;
+function stub(o: { session?: boolean; profile?: Record<string, unknown> | null; profileError?: { message: string }; signIn?: () => unknown; userError?: { message: string; status?: number; name?: string } } = {}) {
+  const { session = true, profile = PROFILE, profileError, signIn, userError } = o;
   auth = {
     getSession: jest.fn(async () => ({ data: { session: session ? { user: USER } : null } })),
+    getUser: jest.fn(async () => ({ data: { user: session ? USER : null }, error: userError ?? null })),
     signOut: jest.fn(async () => ({})),
     signInWithPassword: jest.fn(async () => (signIn ? signIn() : { error: null })),
     onAuthStateChange: jest.fn((cb: (ev: string) => void) => { authCb = cb; return { data: { subscription: { unsubscribe } } }; }),
@@ -59,15 +60,26 @@ describe('opening the app', () => {
     await screen.findByText('status:out');
     expect(api.me).toBeNull(); expect(api.bootError).toBeNull();
   });
-  test('an account the gym has switched off is signed out and shows sign-in', async () => {
+  const OFF = 'status:out · error: Your login has been switched off. Please contact your gym.';
+  test('an account the gym has switched off is signed out and sign-in says why', async () => {
     stub({ profile: { ...PROFILE, active: false } }); await mount();
-    await screen.findByText('status:out');
+    await screen.findByText(OFF);
     expect(auth.signOut).toHaveBeenCalledTimes(1);
   });
-  test('an account with no profile is signed out too', async () => {
+  test('an account with no profile (removed) is signed out with the same message', async () => {
     stub({ profile: null }); await mount();
-    await screen.findByText('status:out');
+    await screen.findByText(OFF);
     expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+  test('the server saying the login is banned signs out with the same message', async () => {
+    stub({ userError: { message: 'User is banned', status: 403 } }); await mount();
+    await screen.findByText(OFF);
+    expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+  test('with no connection nobody is signed out: sign-in shows the error and the saved login stays', async () => {
+    stub({ userError: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } }); await mount();
+    await screen.findByText('status:out · error: Failed to fetch');
+    expect(auth.signOut).not.toHaveBeenCalled();
   });
   test('if loading fails, sign-in shows a friendly message instead of crashing', async () => {
     stub({ profileError: { message: 'JWT expired' } }); await mount();

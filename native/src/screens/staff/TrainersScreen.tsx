@@ -2,12 +2,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { setLoginActive } from '@/data/memberDetail';
 import type { TrainerPerson } from '@/data/types';
 import { initials } from '@/lib/format';
 import { RemoveSheet } from '@/sheets/RemoveSheet';
 import { ResetPasswordSheet } from '@/sheets/ResetPasswordSheet';
 import { TrainerSheet } from '@/sheets/TrainerSheet';
 import { colors } from '@/theme/tokens';
+import { useToast } from '@/ui/Toast';
 import { Avatar, Button, Empty, T } from '@/ui/primitives';
 import { AutoGrid } from '@/ui/staff';
 import { Loaded, StaffPage } from './StaffPage';
@@ -20,7 +22,12 @@ function Detail({ label, children }: { label: string; children: string }) {
 }
 
 export default function TrainersScreen() {
-  const { showCredentials } = useStaff(), refresh = useRefresh(), router = useRouter();
+  const { showCredentials } = useStaff(), refresh = useRefresh(), router = useRouter(), { toast, fail } = useToast();
+  const [switching, setSwitching] = useState<string | null>(null);
+  async function toggleLogin(x: TrainerPerson) {
+    setSwitching(x.p.id);
+    try { await setLoginActive(x.p.id, !x.p.active); toast(x.p.active ? 'Login switched off' : 'Login switched on'); await refresh(); } catch (e) { fail(e); } finally { setSwitching(null); }
+  }
   const people = usePeople(true);
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
@@ -54,6 +61,7 @@ export default function TrainersScreen() {
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                         <Button small label="Edit" onPress={() => setOpen({ kind: 'edit', x })} />
                         <Button small label="Reset password" onPress={() => setOpen({ kind: 'reset', x })} />
+                        <Button small label={p.active ? 'Switch off login' : 'Switch on login'} busy={switching === p.id} onPress={() => { void toggleLogin(x); }} />
                         <Button small kind="danger" label="Remove" onPress={() => setOpen({ kind: 'remove', x })} />
                       </View>
                     </View>

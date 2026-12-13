@@ -8,7 +8,7 @@ import { genPass } from '@/lib/password';
 import { useRefresh, useStaff } from '@/screens/staff/StaffContext';
 import { Field, Two } from '@/ui/Field';
 import { Sheet } from '@/ui/Sheet';
-import { Button } from '@/ui/primitives';
+import { Button, T } from '@/ui/primitives';
 import { useToast } from '@/ui/Toast';
 
 export function TrainerSheet({ trainer, onClose }: { trainer?: TrainerPerson; onClose: () => void }) {
@@ -42,7 +42,13 @@ export function TrainerSheet({ trainer, onClose }: { trainer?: TrainerPerson; on
     <Sheet title={x ? 'Edit ' + x.p.full_name : 'Add trainer'} onClose={onClose}>
       <View style={{ gap: 14, marginTop: 6 }}>
         <Two><Field label="Full name" value={name} onChangeText={setName} required /><Field label="Mobile number (login)" value={phone} onChangeText={setPhone} keyboardType="number-pad" placeholder="10 digits" required /></Two>
-        {x ? null : <Field label="Temporary password" value={password} onChangeText={setPassword} required />}
+        {x ? null : (
+          <View style={{ gap: 4 }}>
+            <Field label="Temporary password" value={password} onChangeText={setPassword} required />
+            <T muted small>Give this to the trainer. They can change it in the app.</T>
+            <View style={{ flexDirection: 'row' }}><Button small label="Generate another" onPress={() => setPassword(genPass())} /></View>
+          </View>
+        )}
         <Two><Field label="Speciality" value={speciality} onChangeText={setSpeciality} placeholder="Strength, fat loss…" /><Field numeric label="Experience (years)" value={exp} onChangeText={setExp} keyboardType="number-pad" /></Two>
         <Field label="Certifications" value={certs} onChangeText={setCerts} />
         <Field label="Floor hours" value={slots} onChangeText={setSlots} placeholder="6–10 am, 5–9 pm" />

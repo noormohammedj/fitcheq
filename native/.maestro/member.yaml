@@ -1,6 +1,6 @@
 # Member: every tab of the member app, then sign out.
 # Runs against the installed app (com.inraasolution.fitcheq) on one simulator or emulator, signed in with the trial buttons. Read-only: it only
-# opens screens and reads them; it never saves anything. Release builds use the LIVE project, so keep it that way.
+# opens screens and reads them; it never saves anything. Release builds use the PROD project, so keep it that way.
 appId: com.inraasolution.fitcheq
 ---
 - launchApp:

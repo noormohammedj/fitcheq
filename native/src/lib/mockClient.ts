@@ -177,6 +177,7 @@ export function createMockClient(role: PreviewRole): any {
     } },
     auth: {
       getSession: async () => ({ data: { session } }),
+      getUser: async () => ({ data: { user: session.user }, error: null }),
       signInWithPassword: async () => ({ error: null }),
       signOut: async () => ({ error: null }),
       updateUser: async () => ({ error: null }),
