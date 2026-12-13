@@ -65,10 +65,10 @@ main repository, whose Pages site is live). Merge into the fork's `staging` bran
 | `npm run export:web` | Builds the web app into `dist/` |
 | `npm run smoke:web` | Opens `dist/` in headless Chrome as each role, visits every menu item, reloads on a deep link, and fails on any page error. Run `export:web` first. `DUMP=1` prints each page's visible text |
 
-The real apps are checked with [Maestro](https://maestro.mobile.dev) flows in `.maestro/` (`member.yaml`, `trainer.yaml`, `owner.yaml`): each signs in with a trial button,
+The real apps are checked with [Maestro](https://maestro.mobile.dev) flows in `.maestro/` (`member.yaml`, `trainer.yaml`, `owner.yaml`): each signs in by typing a phone number and password (the prod build has no sign-in buttons),
 opens every tab and menu page, checks each page's content, and signs out. They are read-only and need an installed **release** app on one running simulator or emulator
 (`npx expo run:ios --configuration Release` or `npx expo run:android --variant release`, which use the prod project). Run one with
-`maestro test .maestro/owner.yaml`, or all three with `npm run e2e:maestro` (add `--device <id>` if more than one device is running). Not part of CI.
+`maestro test -e PHONE=<number> -e PASSWORD=<password> .maestro/member.yaml` (for the sample gym, take them from `.secrets/<env>.trial-logins.md`; a release build uses the prod project, so prefer the member or trainer login and keep it read-only). Add `--device <id>` if more than one device is running. Not part of CI.
 
 The same steps run on every pull request in `.github/workflows/test.yml` (job `native`). Those tests never touch Supabase.
 
