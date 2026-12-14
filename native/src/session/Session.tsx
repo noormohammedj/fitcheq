@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { errorText, loadMe, signIn as doSignIn } from '@/auth/auth';
-import { asFromLocation, clearHash, previewFromLocation } from '@/lib/links';
+import { asFromLocation, clearHash, previewFromLocation, sampleRequestsFromLocation } from '@/lib/links';
 import { log } from '@/lib/log';
 import { createMockClient, type PreviewRole } from '@/lib/mockClient';
 import { getClient, setClient } from '@/lib/supabase';
@@ -38,7 +38,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const startPreview = useCallback(async (role: PreviewRole) => {
     log.event('preview.started', { role });
-    setClient(createMockClient(role)); setPreview(role); await boot();
+    setClient(createMockClient(role, { requests: sampleRequestsFromLocation() })); setPreview(role); await boot();
   }, [boot]);
 
   useEffect(() => {
