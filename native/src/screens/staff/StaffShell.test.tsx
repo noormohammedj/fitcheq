@@ -10,10 +10,10 @@ import { SessionProvider, useSession } from '@/session/Session';
 import { ToastProvider } from '@/ui/Toast';
 import { StaffProvider } from './StaffContext';
 import { StaffShell } from './StaffShell';
-import { homeFor, menuFor, navFor, NAV_OWNER, NAV_TRAINER, STAFF_ROUTES, tabsFor } from './nav';
+import { canOpen, homeFor, menuFor, navFor, NAV_OWNER, NAV_TRAINER, OWNER_ONLY, STAFF_ROUTES, tabsFor } from './nav';
 
 const mockNavigate = jest.fn();
-let mockPath = '/daily';
+let mockPath = '/staff/today';
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => mockPath }));
 
 const FAKE = { now: new Date(2026, 11, 6, 10, 0, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'clearImmediate', 'nextTick', 'queueMicrotask', 'performance'] as never };
@@ -32,27 +32,27 @@ const mount = async (role: PreviewRole, width = 1280) => {
   );
   await screen.findByText('page body');
 };
-beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); mockPath = '/daily'; });
+beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); mockPath = '/staff/today'; });
 afterEach(() => { jest.useRealTimers(); setClient(null); });
 afterAll(() => size(1280));
 
 test('the menus are the ones from the web app, and each role lands on its own first page', () => {
-  expect(NAV_TRAINER.map((n) => n[1])).toEqual(['Today', 'Members', 'Client performance', 'Diet templates', 'Workouts', 'Gym']);
-  expect(NAV_OWNER.map((n) => n[1])).toEqual(['Business', 'Members', 'Client performance', 'Trainer performance', 'Trainers', 'Fee plans', 'Gym and hours', 'Facilities', 'Diet templates', 'Workouts']);
-  expect(homeFor(false)).toBe('/daily'); expect(homeFor(true)).toBe('/overview'); expect(navFor(true)).toBe(NAV_OWNER);
+  expect(NAV_TRAINER.map((n) => n[1])).toEqual(['Today', 'Members', 'Client performance', 'Diets', 'Workouts', 'Gym']);
+  expect(NAV_OWNER.map((n) => n[1])).toEqual(['Business', 'Members', 'Client performance', 'Trainer performance', 'Trainers', 'Fee plans', 'Gym profile', 'Facilities', 'Diets', 'Workouts']);
+  expect(homeFor(false)).toBe('/staff/today'); expect(homeFor(true)).toBe('/staff/business'); expect(navFor(true)).toBe(NAV_OWNER);
 });
 
 test('on phones the bottom tabs are the pages used most, and the slide-out menu has every other item', () => {
-  expect(tabsFor(false).map((n) => n[1])).toEqual(['Members', 'Today', 'Diet', 'Workouts', 'Gym']);   // five, like the member app
+  expect(tabsFor(false).map((n) => n[1])).toEqual(['Members', 'Today', 'Diets', 'Workouts', 'Gym']);   // five, like the member app
   expect(tabsFor(true).map((n) => n[1])).toEqual(['Business', 'Members', 'Performance', 'Facilities']);
   expect(menuFor(false).map((n) => n[1])).toEqual(['Client performance']);
-  expect(menuFor(true).map((n) => n[1])).toEqual(['Client performance', 'Trainers', 'Fee plans', 'Gym and hours', 'Diet templates', 'Workouts']);
+  expect(menuFor(true).map((n) => n[1])).toEqual(['Client performance', 'Trainers', 'Fee plans', 'Gym profile', 'Diets', 'Workouts']);
   // nothing is lost: every menu item is either a tab or in the menu, and every tab is a page of that role's menu
   for (const isAdmin of [false, true]) {
     const names = [...tabsFor(isAdmin), ...menuFor(isAdmin)].map((n) => n[0]).sort();
     expect(names).toEqual(navFor(isAdmin).map((n) => n[0]).sort());
   }
-  expect(STAFF_ROUTES).toEqual(expect.arrayContaining(['daily', 'overview', 'tperf', 'facilities', 'members']));
+  expect(STAFF_ROUTES).toEqual(expect.arrayContaining(['today', 'business', 'trainer-performance', 'facilities', 'members']));
 });
 
 test('Events and Messages are switched off: in no menu, but the pages still exist so the tab bar does not pick them up', () => {
@@ -62,7 +62,7 @@ test('Events and Messages are switched off: in no menu, but the pages still exis
   expect(STAFF_ROUTES).toEqual(expect.arrayContaining(['events', 'messages']));
 });
 
-test('FIT-123: the Gym tab is the trainer’s only (the owner has Gym and hours), and its route is known so the owner’s tab bar hides it', () => {
+test('FIT-123: the Gym tab is the trainer’s only (the owner has Gym profile), and its route is known so the owner’s tab bar hides it', () => {
   expect(NAV_TRAINER.some((n) => n[0] === 'gym')).toBe(true); expect(NAV_OWNER.some((n) => n[0] === 'gym')).toBe(false);
   expect(STAFF_ROUTES).toContain('gym');
 });
@@ -71,19 +71,19 @@ describe('wide screens', () => {
   test('FIT-123: a trainer has a Gym item that opens their Gym tab; the owner has none', async () => {
     await mount('trainer');
     await fireEvent.press(screen.getByRole('button', { name: 'Gym' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/gym');
+    expect(mockNavigate).toHaveBeenCalledWith('/staff/gym');
   });
-  test('FIT-123: the owner’s sidebar has Gym and hours but no Gym tab', async () => {
+  test('FIT-123: the owner’s sidebar has Gym profile but no Gym tab', async () => {
     await mount('owner');
     expect(screen.queryByRole('button', { name: 'Gym' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Gym and hours' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Gym profile' })).toBeTruthy();
   });
   test('a trainer sees the gym, their name and role, and six menu items', async () => {
     await mount('trainer');
     expect(screen.getByText('Prozone')).toBeTruthy(); expect(screen.getByText('Priya Raman · Trainer')).toBeTruthy();
     for (const n of NAV_TRAINER) expect(screen.getByRole('button', { name: n[1] })).toBeTruthy();
     for (const hidden of ['Business', 'Trainers', 'Fee plans', 'Events']) expect(screen.queryByRole('button', { name: hidden })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Password' })).toBeTruthy(); expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Password' })).toBeNull(); expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();   // Password moved to the Gym pages
   });
 
   test('the owner sees all ten items', async () => {
@@ -95,28 +95,22 @@ describe('wide screens', () => {
   test('tapping an item opens its page, and the logo goes home', async () => {
     await mount('trainer');
     await fireEvent.press(screen.getByRole('button', { name: 'Client performance' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/cperf');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/staff/client-performance');
     await fireEvent.press(screen.getByRole('button', { name: 'Home' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/daily');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/staff/today');
   });
 
   test('the owner’s logo goes to Business', async () => {
     await mount('owner');
     await fireEvent.press(screen.getByRole('button', { name: 'Home' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/overview');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/staff/business');
   });
 
   test('the open page is highlighted, including a member’s own page under Members', async () => {
-    mockPath = '/members/abc';
+    mockPath = '/staff/members/abc';
     await mount('trainer');
     expect(screen.getByRole('button', { name: 'Members' }).props.accessibilityState.selected).toBe(true);
     expect(screen.getByRole('button', { name: 'Today' }).props.accessibilityState.selected).toBe(false);
-  });
-
-  test('Password explains it is a preview in sample-data mode', async () => {
-    await mount('trainer');
-    await fireEvent.press(screen.getByRole('button', { name: 'Password' }));
-    await waitFor(() => expect(screen.getByText('This is a preview with sample data')).toBeTruthy());
   });
 
   test('Sign out leaves the staff app', async () => {
@@ -139,7 +133,7 @@ describe('phones', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Menu' }));
     expect(screen.getByText('Priya Raman · Trainer')).toBeTruthy();
     for (const n of menuFor(false)) expect(screen.getByRole('button', { name: n[1] })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Password' })).toBeTruthy(); expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Password' })).toBeNull(); expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();   // Password moved to the Gym pages
     for (const tab of tabsFor(false)) expect(screen.queryByRole('button', { name: tab[1] })).toBeNull();
   });
 
@@ -154,7 +148,7 @@ describe('phones', () => {
     await mount('owner', 390);
     await fireEvent.press(screen.getByRole('button', { name: 'Menu' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Fee plans' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/fees');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/staff/fee-plans');
   });
 
   test('tapping the dimmed area closes the menu', async () => {
@@ -163,13 +157,6 @@ describe('phones', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Close menu' }));
     await act(async () => { jest.advanceTimersByTime(400); });
     await waitFor(() => expect(screen.queryByText('Priya Raman · Trainer')).toBeNull());
-  });
-
-  test('Password from the menu explains it is a preview in sample-data mode', async () => {
-    await mount('trainer', 390);
-    await fireEvent.press(screen.getByRole('button', { name: 'Menu' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Password' }));
-    await waitFor(() => expect(screen.getByText('This is a preview with sample data')).toBeTruthy());
   });
 
   test('the layout switches at 900 px: 900 is still the phone layout, 901 is the sidebar', async () => {
@@ -190,42 +177,42 @@ describe('Android back button', () => {
   afterEach(() => jest.restoreAllMocks());
 
   test('on the trainer’s home page it is left alone, so the system leaves the app', async () => {
-    mockPath = '/daily';
+    mockPath = '/staff/today';
     await mount('trainer', 390);
     expect(press()).toBe(false); expect(mockNavigate).not.toHaveBeenCalled();
   });
   test('on the owner’s home page it is left alone too', async () => {
-    mockPath = '/overview';
+    mockPath = '/staff/business';
     await mount('owner', 390);
     expect(press()).toBe(false); expect(mockNavigate).not.toHaveBeenCalled();
   });
   test('on another page a trainer goes back to Today and the app stays open', async () => {
-    mockPath = '/templates';
+    mockPath = '/staff/diets';
     await mount('trainer', 390);
-    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/daily');
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/staff/today');
   });
   test('on another page the owner goes back to Business', async () => {
-    mockPath = '/fees';
+    mockPath = '/staff/fee-plans';
     await mount('owner', 390);
-    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/overview');
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/staff/business');
   });
   test('on a member’s page it goes back to the member list', async () => {
-    mockPath = '/members/abc';
+    mockPath = '/staff/members/abc';
     await mount('owner', 390);
-    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/members');
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/staff/members');
   });
   test('the member list itself goes Home', async () => {
-    mockPath = '/members';
+    mockPath = '/staff/members';
     await mount('trainer', 390);
-    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/daily');
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/staff/today');
   });
   test('with the menu open it closes the menu first, and the app stays where it is', async () => {
-    mockPath = '/templates';
+    mockPath = '/staff/diets';
     await mount('trainer', 390);
     await fireEvent.press(screen.getByRole('button', { name: 'Menu' }));
     await act(async () => { expect(press()).toBe(true); });
     expect(mockNavigate).not.toHaveBeenCalled();
-    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/daily');
+    expect(press()).toBe(true); expect(mockNavigate).toHaveBeenLastCalledWith('/staff/today');
   });
   test('nothing is registered on iOS or the web', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
@@ -233,4 +220,23 @@ describe('Android back button', () => {
     await mount('trainer', 390);
     expect(BackHandler.addEventListener).not.toHaveBeenCalled();
   });
+});
+
+test('FIT-146: the owner-only pages are the owner pages a trainer does not have, and no trainer page is among them', () => {
+  expect([...OWNER_ONLY].sort()).toEqual(['business', 'events', 'facilities', 'fee-plans', 'gym-profile', 'messages', 'trainer-performance', 'trainers']);
+  for (const [name] of NAV_TRAINER) expect(OWNER_ONLY).not.toContain(name);
+  for (const [name] of NAV_OWNER) expect(STAFF_ROUTES).toContain(name);
+});
+
+test('FIT-146: a person can open exactly the pages in their own menu, and nobody the switched-off ones', () => {
+  expect(STAFF_ROUTES.filter((n) => canOpen(n, false)).sort()).toEqual(['client-performance', 'diets', 'gym', 'members', 'today', 'workouts']);
+  expect(STAFF_ROUTES.filter((n) => canOpen(n, true)).sort()).toEqual(['business', 'client-performance', 'diets', 'facilities', 'fee-plans', 'gym-profile', 'members', 'trainer-performance', 'trainers', 'workouts']);
+  expect(canOpen('today', true)).toBe(false); expect(canOpen('gym', true)).toBe(false); // the owner has no Today page and no trainer Gym
+});
+
+test('FIT-146: every route is its menu label written as a web address, and a phone tab uses the full label (only "Performance" is shorter)', () => {
+  const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  for (const [name, label] of [...NAV_TRAINER, ...NAV_OWNER]) expect(name).toBe(slug(label));
+  const shortTabs = [...tabsFor(false), ...tabsFor(true)].filter(([name, label]) => name !== slug(label));
+  expect(shortTabs.map((t) => [t[0], t[1]])).toEqual([['trainer-performance', 'Performance']]);
 });

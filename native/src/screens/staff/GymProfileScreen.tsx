@@ -1,4 +1,4 @@
-// Gym and hours (owner): name, address, phone, about and the opening hours every member sees in their Gym tab.
+// Gym profile (owner): name, address, phone, about and the opening hours every member sees in their Gym tab.
 // Ported from vGymProfile(), readHours() and saveGym() in js/staff.js.
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
@@ -6,6 +6,7 @@ import { saveGym } from '@/data/settings';
 import { WDL } from '@/lib/dates';
 import { hoursSummary, openState, schedOf } from '@/lib/hours';
 import { copyMonday, defaultSchedule, readHours, rowsOf, type HourRow } from '@/lib/hoursForm';
+import { useChangePassword } from '@/sheets/useChangePassword';
 import { useSession } from '@/session/Session';
 import { breakpoints, colors } from '@/theme/tokens';
 import { CheckLine, Field } from '@/ui/Field';
@@ -51,7 +52,7 @@ function HoursRow({ i, row, saved, onChange }: { i: number; row: HourRow; saved:
 }
 
 export default function GymProfileScreen() {
-  const { me } = useStaff(), { updateGym } = useSession(), { toast, fail } = useToast(), g = me.gym;
+  const { me } = useStaff(), { updateGym } = useSession(), { toast, fail } = useToast(), g = me.gym, pw = useChangePassword();
   const [name, setName] = useState(g.name), [address, setAddress] = useState(g.address || ''), [phone, setPhone] = useState(g.phone || ''), [about, setAbout] = useState(g.about || '');
   const [rows, setRows] = useState<HourRow[]>(() => rowsOf(schedOf(g) || defaultSchedule()));
   const [busy, setBusy] = useState(false);
@@ -69,7 +70,7 @@ export default function GymProfileScreen() {
     setBusy(false);
   }
   return (
-    <StaffPage title="Gym and hours" sub={'Shown in every member’s Gym tab.' + (st ? ' Right now: ' + st.text + '.' : '')}>
+    <StaffPage title="Gym profile" sub={'Shown in every member’s Gym tab.' + (st ? ' Right now: ' + st.text + '.' : '')}>
       <View style={{ maxWidth: 760 }}>
         <Panel pad>
           <View style={{ gap: 14 }}>
@@ -90,6 +91,9 @@ export default function GymProfileScreen() {
             <View style={{ flexDirection: 'row' }}><Button kind="dark" label="Save gym details" busy={busy} onPress={save} /></View>
           </View>
         </Panel>
+        {/* the owner's Change password lives here, as it does in the trainer's and the member's Gym tab (it is no longer in the menu) */}
+        <View style={{ flexDirection: 'row', marginTop: 10 }}><Button label="Change password" onPress={pw.start} /></View>
+        {pw.sheet}
       </View>
     </StaffPage>
   );

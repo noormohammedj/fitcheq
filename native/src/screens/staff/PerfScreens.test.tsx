@@ -9,7 +9,7 @@ import TrainerPerfScreen from './TrainerPerfScreen';
 import { FAKE, mountStaff, resize } from './testUtils';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/overview' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/business' }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 
 beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); });
@@ -54,8 +54,8 @@ describe('Business (owner)', () => {
 
   test('Details opens Trainer performance, and All clients opens Client performance', async () => {
     await open();
-    await fireEvent.press(within(panelOf('Trainers')).getByRole('button', { name: 'Details' })); expect(mockNavigate).toHaveBeenLastCalledWith('/tperf');
-    await fireEvent.press(within(panelOf('Members at risk')).getByRole('button', { name: 'All clients' })); expect(mockNavigate).toHaveBeenLastCalledWith('/cperf');
+    await fireEvent.press(within(panelOf('Trainers')).getByRole('button', { name: 'Details' })); expect(mockNavigate).toHaveBeenLastCalledWith('/staff/trainer-performance');
+    await fireEvent.press(within(panelOf('Members at risk')).getByRole('button', { name: 'All clients' })); expect(mockNavigate).toHaveBeenLastCalledWith('/staff/client-performance');
   });
 
   test('nobody is at risk in the sample data', async () => {
@@ -82,7 +82,7 @@ describe('Business (owner)', () => {
     await screen.findByText('Payment reminder · Divya Krishnan');
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     await fireEvent.press(p.getByRole('button', { name: 'Meera Iyer' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith(expect.stringMatching(/^\/members\/.+/));
+    expect(mockNavigate).toHaveBeenLastCalledWith(expect.stringMatching(/^\/staff\/members\/.+/));
   });
 
   test('the coming events are listed with their dates and times, and Manage opens Events', async () => {
@@ -91,7 +91,7 @@ describe('Business (owner)', () => {
     expect(p.getByText('Sunday bootcamp')).toBeTruthy(); expect(p.getByText('13 Dec 2026 · 07:00')).toBeTruthy();
     expect(p.getByText('Body composition check')).toBeTruthy(); expect(p.getByText('15 Dec 2026 · 09:00')).toBeTruthy();
     expect(p.getByText('30-day transformation challenge')).toBeTruthy(); expect(p.getByText('20 Dec 2026')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Manage' })); expect(mockNavigate).toHaveBeenLastCalledWith('/events');
+    await fireEvent.press(screen.getByRole('button', { name: 'Manage' })); expect(mockNavigate).toHaveBeenLastCalledWith('/staff/events');
   });
 
   test('Add member opens the form', async () => {
@@ -141,7 +141,7 @@ describe('Trainer performance (owner)', () => {
     await mountStaff('owner', <Both />, 'Karthik Selvam');
     await waitFor(() => expect(screen.getAllByText('Sameer Khan').length).toBeGreaterThan(0));
     await fireEvent.press(within(screen.getByText('Karthik Selvam').parent!.parent!.parent!).getByRole('button', { name: 'See their clients' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/cperf');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/staff/client-performance');
     await waitFor(() => expect(screen.queryByText('Sameer Khan')).toBeNull());      // Priya's clients are gone
     expect(screen.getByText('Rahul Nair')).toBeTruthy(); expect(screen.getByText('Meera Iyer')).toBeTruthy();
     expect(screen.getByText('Karthik Selvam’s clients · last 14 days')).toBeTruthy();
@@ -173,7 +173,7 @@ describe('Client performance', () => {
   test('a row opens that member, and the page explains the statuses', async () => {
     await open();
     await fireEvent.press(screen.getByRole('button', { name: /^Sameer Khan/ }));
-    expect(mockNavigate).toHaveBeenLastCalledWith(expect.stringMatching(/^\/members\/.+/));
+    expect(mockNavigate).toHaveBeenLastCalledWith(expect.stringMatching(/^\/staff\/members\/.+/));
     expect(screen.getByText('On track: 70%+ of workouts and meals and seen in the last 2 days. At risk: away 5+ days or under 40% of workouts.')).toBeTruthy();
   });
 

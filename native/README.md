@@ -73,7 +73,7 @@ main repository, whose Pages site is live). Merge into the fork's `staging` bran
 | `npm run lint` | ESLint (`expo lint`) |
 | `npm test` | Jest component and logic tests, all on sample data, with a fixed clock (Sunday 6 Dec 2026, 10:00) |
 | `npm run export:web` | Builds the web app into `dist/` |
-| `npm run smoke:web` | Opens `dist/` in headless Chrome as each role, visits every menu item, reloads on a deep link, and fails on any page error. Run `export:web` first. `DUMP=1` prints each page's visible text |
+| `npm run smoke:web` | Opens `dist/` in headless Chrome as each role (and signed out), visits every menu item, reloads on a deep link, types every address of the app and checks it opens only for the person it belongs to, and fails on any page error. Run `export:web` first. `DUMP=1` prints each page's visible text |
 
 The real apps are checked with [Maestro](https://maestro.mobile.dev) flows in `.maestro/` (`member.yaml`, `trainer.yaml`, `owner.yaml`): each signs in by typing a phone number and password (the prod build has no sign-in buttons),
 opens every tab and menu page, checks each page's content, and signs out. They are read-only and need an installed **release** app on one running simulator or emulator
@@ -133,7 +133,7 @@ passes means the new screen agrees with the old one. Where the old app has a qui
 
 | Folder | What is in it |
 |---|---|
-| `src/app/` | Routes (Expo Router). `(member)` is the five-tab member app, `(staff)` is the trainer and owner app. Each route file just points at a screen and exports the error page |
+| `src/app/` | Routes (Expo Router). `member/` is the five-tab member app (addresses `/member/today`, `/member/diet`, …) and `staff/` is the trainer and owner app (`/staff/today`, `/staff/members`, …); the first part of the address says which app a page belongs to, so the two can never share an address. `/`, `/staff`, `/member` and any address that is not a page send the person to their own first page (`screens/GoHome.tsx`, `+not-found.tsx`, `_sitemap.tsx`). A person can open only the pages in their own menu (`canOpen` in `screens/staff/nav.ts`; every address is in `lib/paths.ts`). Each route file just points at a screen and exports the error page |
 | `src/screens/member/`, `src/screens/staff/` | The screens. `staff/member/` is the staff view of one member (Plan, Progress, Membership) |
 | `src/sheets/` | The pop-up forms (member, trainer, fee plan, payment, reminder, and so on) |
 | `src/ui/` | The shared building blocks: text, buttons, fields, the bottom sheet, toast, charts, tables |
@@ -143,7 +143,7 @@ passes means the new screen agrees with the old one. Where the old app has a qui
 | `src/theme/tokens.ts` | Colours, fonts and breakpoints copied from `style.css` |
 | `scripts/smoke-web.mjs` | The browser smoke test |
 
-Layout switches follow the old stylesheet: the staff sidebar from 900 px up, tables become cards under 600 px. Below 900 px the owner and trainer get the member app's bottom tab bar (owner: Business, Members, Performance, Facilities; trainer: Members, Today, Diet, Workouts) and a menu button that slides the other pages in from the left (`src/screens/staff/nav.ts`, `StaffShell.tsx`, `src/app/(staff)/_layout.tsx`).
+Layout switches follow the old stylesheet: the staff sidebar from 900 px up, tables become cards under 600 px. Below 900 px the owner and trainer get the member app's bottom tab bar (owner: Business, Members, Performance, Facilities; trainer: Members, Today, Diet, Workouts) and a menu button that slides the other pages in from the left (`src/screens/staff/nav.ts`, `StaffShell.tsx`, `src/app/staff/_layout.tsx`).
 
 ## Differences from the old app
 
@@ -152,7 +152,7 @@ Deliberate or unavoidable, and all small:
 - **Try again.** The "Something went wrong" page has a Try again button, because a phone has no refresh button.
 - **Pickers.** The goal dropdown opens a pop-up list and time fields use the system picker on phones.
 - **Android back button.** Back from a member's page goes to Members, from any other staff page to Home, and on Home it leaves the app.
-- **Staff URLs.** The staff Today and Workouts pages are `/daily` and `/library`, because the member app already uses `/today` and `/workouts`.
+- **Staff URLs.** Every page address starts with its app: `/member/...` or `/staff/...`. A staff page's address is its menu label written as a web address (`/staff/client-performance`, `/staff/diets`, `/staff/fee-plans`, `/staff/gym` (trainer), `/staff/gym-profile` (owner), `/staff/today`, `/staff/workouts`); the only short name is the owner's phone tab "Performance", which opens `/staff/trainer-performance`. An address that is not a page, a page that is not in the person's menu, and the router's built-in site map all end on the person's first page (sign-in if signed out).
 - **Messages for checks the browser used to do.** Where the old forms relied on the browser's own validation (for example a negative quantity),
   the new forms show a short message instead. These wordings are new.
 - **Icons and splash** are stand-ins generated from the logo style, not designed artwork.

@@ -8,7 +8,7 @@ import { usePeople } from '../StaffContext';
 import MemberPage from './MemberPage';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/members' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/members' }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 
 beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); });
@@ -78,7 +78,7 @@ describe('Add member', () => {
     await screen.findByText('Login created');
     expect(screen.getByText('Hi Kavya, your Prozone app login is ready.\nOpen: https://fitcheq.inraasolution.com\nMobile: 9876500077\nPassword: ' + pass + '\nPlease change the password after signing in.')).toBeTruthy();
     expect(screen.getByText('Send these to Kavya Test. The password is shown only now.')).toBeTruthy();
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/members\/.+/));
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/staff\/members\/.+/));
     await waitFor(() => expect(screen.getByText('6 members')).toBeTruthy());
     expect(screen.getByText('Kavya Test')).toBeTruthy();
   });

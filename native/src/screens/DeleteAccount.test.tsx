@@ -71,7 +71,7 @@ describe('member', () => {
   test('the page warns it cannot be undone, needs the consent tick, then sends the request and says it is waiting for approval', async () => {
     await mount('member', <DeleteAccount />, 'This cannot be undone');
     await fireEvent.press(screen.getByRole('button', { name: 'Back to Gym' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/gym');
+    expect(mockNavigate).toHaveBeenCalledWith('/member/gym');
     expect(screen.getByText(/talk to your gym owner or your trainer/)).toBeTruthy();
     for (const x of ['Your login and profile', 'Your weight and progress history', 'Your payment history and messages']) expect(screen.getByText('•  ' + x)).toBeTruthy();
     expect(screen.getByText(/can take up to 7 days/)).toBeTruthy();

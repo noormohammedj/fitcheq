@@ -9,7 +9,7 @@ import { FAKE, mountStaff } from './testUtils';
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native'), React = jest.requireActual('react');
-  return { useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/gym', Redirect: ({ href }: { href: string }) => React.createElement(Text, null, 'redirected:' + href) };
+  return { useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/gym', Redirect: ({ href }: { href: string }) => React.createElement(Text, null, 'redirected:' + href) };
 });
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 
@@ -38,7 +38,7 @@ test('the Members summary has the four numbers of Today, and tapping it opens Me
   expect(screen.getAllByText('3').length).toBeGreaterThan(0);                       // Priya's three clients
   expect(screen.getByText('100%')).toBeTruthy();                                    // every client has meals planned for the next 3 days
   await fireEvent.press(screen.getByRole('button', { name: 'Open members' }));
-  expect(mockNavigate).toHaveBeenCalledWith('/members');
+  expect(mockNavigate).toHaveBeenCalledWith('/staff/members');
 });
 
 test('Change password and Sign out are here as in the member app, and Delete account opens the request page', async () => {
@@ -51,7 +51,7 @@ test('Change password and Sign out are here as in the member app, and Delete acc
 });
 
 test('the owner has no Gym tab: they are sent to their own first page', async () => {
-  await mountStaff('owner', <GymTabScreen />, 'redirected:/overview');
+  await mountStaff('owner', <GymTabScreen />, 'redirected:/staff/business');
   expect(screen.queryByText('Members summary')).toBeNull();
 });
 

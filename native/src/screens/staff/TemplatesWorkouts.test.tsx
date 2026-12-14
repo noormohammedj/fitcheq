@@ -7,7 +7,7 @@ import WorkoutsScreen from './WorkoutsScreen';
 import { FAKE, mountStaff, resize } from './testUtils';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/templates' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/diets' }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 
 beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); });

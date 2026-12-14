@@ -8,7 +8,7 @@ import TodayScreen from './TodayScreen';
 import { FAKE, mountStaff, resize } from './testUtils';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/daily' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/today' }));
 
 const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
 beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); openURL.mockClear(); });
@@ -50,7 +50,7 @@ describe('Today (trainer)', () => {
   test('"See each client" opens Client performance', async () => {
     await mountStaff('trainer', <TodayScreen />, 'Your follow-up score, 14 days');
     await fireEvent.press(screen.getByText('See each client'));
-    expect(mockNavigate).toHaveBeenCalledWith('/cperf');
+    expect(mockNavigate).toHaveBeenCalledWith('/staff/client-performance');
   });
 
   test('"Show all members" adds everyone, and Plans missing then lists Rahul, who has no meals for the next 3 days', async () => {
@@ -63,13 +63,13 @@ describe('Today (trainer)', () => {
     expect(text(panelOf('Plans missing'))).toContain('Rahul');
     expect(screen.getByText(/^No meals for /)).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Plan' })[0]);
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/members\/.+\?day=\d{4}-\d{2}-\d{2}$/));
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/staff\/members\/.+\?day=\d{4}-\d{2}-\d{2}$/));
   });
 
   test('tapping a client’s name opens their page', async () => {
     await mountStaff('trainer', <TodayScreen />, 'Attendance');
     await fireEvent.press(screen.getByRole('button', { name: 'Arjun Mehta' }));
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/members\/.+/));
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/staff\/members\/.+/));
   });
 });
 
@@ -173,7 +173,7 @@ describe('Members', () => {
   test('tapping a member opens their page', async () => {
     await mountStaff('trainer', <MembersScreen />, '3 members assigned to you');
     await fireEvent.press(screen.getByText('Arjun Mehta'));
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/members\/.+/));
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/staff\/members\/.+/));
   });
 
   test('the owner sees every member, with each one’s membership', async () => {

@@ -10,6 +10,7 @@ import { Button, Pill, T } from '@/ui/primitives';
 import { Chevron, DataTable, Kpis, WindowSwitch, type Col } from '@/ui/staff';
 import { Loaded, StaffPage } from './StaffPage';
 import { usePeople, usePerf, useStaff } from './StaffContext';
+import { staffPath } from '@/lib/paths';
 
 const GOAL = { lose: 'Lose weight', gain: 'Gain', fit: 'Stay fit' } as const;
 type Row = { m: Person; s: ClientStats };
@@ -51,7 +52,7 @@ export default function ClientPerfScreen() {
               { label: 'On track', value: String(n(2)), tone: 'ok' }, { label: 'Needs attention', value: String(n(1)), tone: 'wa' }, { label: 'At risk', value: String(n(0)), tone: 'no' },
               { label: 'Workouts done', value: pctTxt(mean(list.map((x) => x.s.att))), sub: pctTxt(mean(list.map((x) => x.s.c.mealPct))) + ' of meals had' },
             ]} />
-            <DataTable cols={cols} rows={list} rowKey={(r) => r.m.profile_id} onRow={(r) => router.navigate(('/members/' + r.m.profile_id) as never)} empty="No members." />
+            <DataTable cols={cols} rows={list} rowKey={(r) => r.m.profile_id} onRow={(r) => router.navigate(staffPath('members/' + r.m.profile_id) as never)} empty="No members." />
             <T size={12.5} muted style={{ marginTop: 12 }}>On track: 70%+ of workouts and meals and seen in the last 2 days. At risk: away 5+ days or under 40% of workouts.</T>
           </StaffPage>
         );

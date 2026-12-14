@@ -10,7 +10,7 @@ afterEach(() => jest.restoreAllMocks());
 describe('only critical events leave the device', () => {
   test('info, warn, usage, screens and traces are breadcrumbs only, with personal data removed', () => {
     log.event('member.added', { phone: '9876543210', note: 'call 9876543210', trainer: 'ok' });
-    log.warn('net.slow', { ms: 5000 }); log.screen('/(staff)/members/[id]'); log.trace('net.ok', { status: 200 }); log.info('x.y');
+    log.warn('net.slow', { ms: 5000 }); log.screen('/staff/members/[id]'); log.trace('net.ok', { status: 200 }); log.info('x.y');
     expect(crumbs().map((c) => c.message)).toEqual(['member.added', 'net.slow', 'screen.view', 'net.ok', 'x.y']);
     expect(crumbs()[0]).toMatchObject({ category: 'member', data: { phone: '[redacted]', note: 'call [phone]', trainer: 'ok' } });
     expect(crumbs()[1].level).toBe('warning');

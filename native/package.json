@@ -61,6 +61,7 @@
     "prod:read": "EXPO_PUBLIC_APP_ENV=prod jest --runInBand --testMatch \"**/scripts/prod-read-check.remote.ts\"",
     "staging:check": "jest --runInBand --testMatch \"**/scripts/staging-check.remote.ts\"",
     "staging:workflows": "jest --runInBand --testMatch \"**/scripts/staging-workflows.remote.ts\"",
+    "staging:roles": "jest --runInBand --testMatch \"**/scripts/staging-roles.remote.ts\"",
     "staging:logins": "node scripts/staging-logins.mjs"
   },
   "private": true,

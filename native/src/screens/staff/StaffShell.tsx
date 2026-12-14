@@ -6,7 +6,6 @@ import { Animated, BackHandler, Platform, Pressable, StyleSheet, View, useWindow
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { breakpoints, colors } from '@/theme/tokens';
-import { useChangePassword } from '@/sheets/useChangePassword';
 import { useSession } from '@/session/Session';
 import { Icon } from '@/ui/Icon';
 import { Brand, SideNav } from '@/ui/SideNav';
@@ -15,8 +14,9 @@ import { DeletionBanner } from '../DeletionBanner';
 import { MyDeletionRequestProvider } from '../DeleteAccountButton';
 import { useStaff } from './StaffContext';
 import { homeFor, menuFor, navFor } from './nav';
+import { staffPath } from '@/lib/paths';
 
-const isOn = (pathname: string, name: string) => pathname === '/' + name || pathname.startsWith('/' + name + '/');
+const isOn = (pathname: string, name: string) => pathname === staffPath(name) || pathname.startsWith(staffPath(name) + '/');
 const DRAWER_WIDTH = 276;
 
 // the panel that slides in from the left over the page, with a dimmed area that closes it when tapped
@@ -41,7 +41,6 @@ function Drawer({ open, onClose, children }: { open: boolean; onClose: () => voi
 export function StaffShell({ children }: { children: ReactNode }) {
   const { me, isAdmin } = useStaff();
   const { signOut } = useSession();
-  const pw = useChangePassword();
   const router = useRouter();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
@@ -50,7 +49,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
   const nav = navFor(isAdmin), home = homeFor(isAdmin);
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const go = (name: string) => router.navigate(('/' + name) as never);
+  const go = (name: string) => router.navigate(staffPath(name) as never);
 
   // Android's back button: an open menu closes first. Then a member's page goes back to Members, any other page goes back Home, and on Home it leaves the app.
   // (The menu pages are not stacked on top of each other, so the system's own back would otherwise leave the app from any page.)
@@ -59,7 +58,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (menuOpen) { setMenuOpen(false); return true; }
       if (pathname === home) return false;
-      router.navigate((pathname.startsWith('/members/') ? '/members' : home) as never);
+      router.navigate((pathname.startsWith(staffPath('members/')) ? staffPath('members') : home) as never);
       return true;
     });
     return () => sub.remove();
@@ -73,7 +72,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.bg }}>
       {wide ? (
-        <SideNav gym={me.gym.name} who={who} items={nav} isOn={(n) => isOn(pathname, n)} onGo={go} onHome={() => router.navigate(home as never)} onPassword={pw.start} onSignOut={() => { void signOut(); }} />
+        <SideNav gym={me.gym.name} who={who} items={nav} isOn={(n) => isOn(pathname, n)} onGo={go} onHome={() => router.navigate(home as never)} onSignOut={() => { void signOut(); }} />
       ) : (
         <View style={[s.bar, { paddingTop: Math.max(6, insets.top) }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Menu" hitSlop={8} onPress={() => setMenuOpen(true)} style={s.menuBtn}><Icon name="menu" size={24} color={colors.fg} /></Pressable>
@@ -86,11 +85,10 @@ export function StaffShell({ children }: { children: ReactNode }) {
           <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
             <SideNav width={DRAWER_WIDTH} gym={me.gym.name} who={who} items={menuFor(isAdmin)} isOn={(n) => isOn(pathname, n)}
               onGo={(n) => { closeMenu(); go(n); }} onHome={() => { closeMenu(); router.navigate(home as never); }}
-              onPassword={() => { closeMenu(); pw.start(); }} onSignOut={() => { closeMenu(); void signOut(); }} />
+              onSignOut={() => { closeMenu(); void signOut(); }} />
           </View>
         </Drawer>
       ) : null}
-      {pw.sheet}
     </View>
   );
 }

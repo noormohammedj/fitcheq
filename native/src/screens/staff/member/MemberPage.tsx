@@ -26,6 +26,7 @@ import { useActivity, useMemberDetail, useRefresh, useStaff } from '../StaffCont
 import { MembershipTab } from './MembershipTab';
 import { PlanTab } from './PlanTab';
 import { ProgressTab } from './ProgressTab';
+import { staffPath } from '@/lib/paths';
 
 type Tab = 'plan' | 'progress' | 'membership';
 type Open = null | 'weigh' | 'pay' | 'remind' | 'reset' | 'remove' | 'missed' | 'body' | 'edit' | 'ignore';
@@ -63,7 +64,7 @@ export default function MemberPage({ id, day }: { id: string; day?: string }) {
         return (
           <StaffPage title={m.p.full_name} sub={sub}
             above={(
-              <Pressable accessibilityRole="button" accessibilityLabel="All members" onPress={() => router.navigate('/members' as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 10, alignSelf: 'flex-start' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="All members" onPress={() => router.navigate(staffPath('members') as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 10, alignSelf: 'flex-start' }}>
                 <Icon name="back" size={18} color={colors.muted} /><T weight={600} muted>All members</T>
               </Pressable>
             )}
@@ -95,7 +96,7 @@ export default function MemberPage({ id, day }: { id: string; day?: string }) {
             {open === 'body' ? <BodySheet member={m} onClose={close} /> : null}
             {open === 'edit' ? <MemberSheet member={m} people={P} onClose={close} onRemove={() => setOpen('remove')} /> : null}
             {open === 'ignore' ? <IgnoreRequestSheet person={m.p} onClose={close} onIgnored={() => { void refresh(); }} /> : null}
-            {open === 'remove' ? <RemoveSheet person={m.p} people={P} onClose={close} onRemoved={() => { void refresh(); router.navigate('/members' as never); }} /> : null}
+            {open === 'remove' ? <RemoveSheet person={m.p} people={P} onClose={close} onRemoved={() => { void refresh(); router.navigate(staffPath('members') as never); }} /> : null}
           </StaffPage>
         );
       }}
