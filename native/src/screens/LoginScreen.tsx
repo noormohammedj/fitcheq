@@ -8,6 +8,7 @@ import { colors, fw } from '@/theme/tokens';
 import { Field } from '@/ui/Field';
 import { Button, T } from '@/ui/primitives';
 import { useSession } from '@/session/Session';
+import { InstallHint } from '@/screens/InstallHint';
 
 const openLink = (url: string) => { Linking.openURL(url).catch(() => {}); };
 
@@ -51,6 +52,7 @@ export function LoginScreen() {
             </T>
           </View>
         ) : null}
+        <InstallHint />
         <T muted small>Forgot your password? Ask your gym to reset it.</T>
       </View>
       <T muted small style={{ marginTop: 40 }}>
