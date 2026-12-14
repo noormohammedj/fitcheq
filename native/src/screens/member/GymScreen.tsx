@@ -23,7 +23,7 @@ export function GymScreen() {
   );
 
   return (
-    <Page eyebrow={st ? st.text : g.hours || ''} eyebrowColor={st?.open ? colors.ok : undefined} title={g.name} sectionFirst={!!sc}>
+    <Page eyebrow={st ? st.text : ''} eyebrowColor={st?.open ? colors.ok : undefined} title={g.name} sectionFirst={!!sc}>
       <Cols pullLeft={!!sc} left={<>
       {sc ? (
         <>
