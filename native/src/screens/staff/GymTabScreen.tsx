@@ -1,8 +1,10 @@
 // The trainer's Gym tab: the same screen the members have (opening hours, address and phone, events, messages, facilities, change password,
 // sign out) with a summary of the trainer's members where a member would see "My trainer". Tapping the summary opens the Members page.
-// Nothing about money is shown (membership, plans, fees). The owner has no Gym tab: they have Gym and hours.
+// Nothing about money is shown (membership, plans, fees). The owner has no Gym tab: they have Gym profile.
 import { Pressable, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
+import { staffPath } from '@/lib/paths';
+import { homeFor } from './nav';
 import { trainerStats } from '@/lib/perf';
 import { openState, schedOf } from '@/lib/hours';
 import { useChangePassword } from '@/sheets/useChangePassword';
@@ -21,7 +23,7 @@ export default function GymTabScreen() {
   const { me, isAdmin, myList } = useStaff();
   const router = useRouter(), { signOut } = useSession(), pw = useChangePassword();
   const people = usePeople(true), activity = useActivity(true), perf = usePerf(14), gym = useGymView();
-  if (isAdmin) return <Redirect href={'/overview' as never} />;
+  if (isAdmin) return <Redirect href={homeFor(true) as never} />;
   const g = me.gym, sc = schedOf(g), st = openState(sc);
 
   return (
@@ -40,7 +42,7 @@ export default function GymTabScreen() {
                 </Group>
               ) : null}
               <Section title="Members summary" />
-              <Pressable accessibilityRole="button" accessibilityLabel="Open members" onPress={() => router.navigate('/members' as never)}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open members" onPress={() => router.navigate(staffPath('members') as never)}>
                 <Kpis items={clientTiles(list, A, mine.planCov)} columns={2} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -4, marginBottom: 8 }}>
                   <T weight={600}>See all members</T><Chevron />

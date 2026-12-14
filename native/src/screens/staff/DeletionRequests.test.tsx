@@ -10,7 +10,7 @@ import { usePeople } from './StaffContext';
 import { FAKE, mountStaff } from './testUtils';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/members' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/members' }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 
 beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); });
@@ -83,7 +83,7 @@ describe('Member page', () => {
     expect(await screen.findByText('Remove Arjun Mehta?')).toBeTruthy();
     expect(screen.getByText(/payment history are deleted for good\. This can’t be undone\./)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/members'));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/staff/members'));
     expect(await requests()).toHaveLength(0);
     const { data } = (await getClient().from('fq_profiles').select('*')) as { data: { full_name: string }[] };
     expect(data.some((p) => p.full_name === 'Arjun Mehta')).toBe(false);

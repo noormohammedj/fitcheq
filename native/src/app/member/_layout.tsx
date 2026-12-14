@@ -5,12 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { breakpoints, colors, fw } from '@/theme/tokens';
 import { Icon, type IconName } from '@/ui/Icon';
 import { SideNav, type NavItem } from '@/ui/SideNav';
-import { useChangePassword } from '@/sheets/useChangePassword';
 import { useSession } from '@/session/Session';
 import { MemberProvider, useMember } from '@/screens/member/MemberContext';
 import { BannerSlotProvider } from '@/screens/BannerSlot';
 import { DeletionBanner } from '@/screens/DeletionBanner';
 import { MyDeletionRequestProvider } from '@/screens/DeleteAccountButton';
+import { memberPath } from '@/lib/paths';
 
 const TABS: [string, string, IconName][] = [['today', 'Today', 'today'], ['diet', 'Diet', 'diet'], ['workouts', 'Workouts', 'workout'], ['progress', 'Progress', 'progress'], ['gym', 'Gym', 'gym']];
 
@@ -21,15 +21,14 @@ function MemberFrame() {
   const insets = useSafeAreaInsets();
   const { S } = useMember();
   const { signOut } = useSession();
-  const pw = useChangePassword();
   const router = useRouter();
   const pathname = usePathname();
   const wide = useWindowDimensions().width > breakpoints.wide;
-  const go = (name: string) => router.navigate(('/' + name) as never);
+  const go = (name: string) => router.navigate(memberPath(name) as never);
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
       {wide ? (
-        <SideNav gym={S.me.gym.name} who={S.me.profile.full_name + ' · Member'} items={TABS as readonly NavItem[]} isOn={(n) => pathname === '/' + n} onGo={go} onHome={() => go('today')} onPassword={pw.start} onSignOut={() => { void signOut(); }} />
+        <SideNav gym={S.me.gym.name} who={S.me.profile.full_name + ' · Member'} items={TABS as readonly NavItem[]} isOn={(n) => pathname === memberPath(n)} onGo={go} onHome={() => go('today')} onSignOut={() => { void signOut(); }} />
       ) : null}
       <MyDeletionRequestProvider>
       <BannerSlotProvider value={<DeletionBanner />}>
@@ -47,7 +46,6 @@ function MemberFrame() {
       </View>
       </BannerSlotProvider>
       </MyDeletionRequestProvider>
-      {pw.sheet}
     </View>
   );
 }

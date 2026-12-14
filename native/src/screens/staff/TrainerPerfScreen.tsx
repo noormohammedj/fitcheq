@@ -7,6 +7,7 @@ import { Banner, Button, Empty, Pill, T } from '@/ui/primitives';
 import { ScoreBar, WindowSwitch } from '@/ui/staff';
 import { Loaded, StaffPage } from './StaffPage';
 import { usePeople, usePerf, useStaff } from './StaffContext';
+import { staffPath } from '@/lib/paths';
 
 function Line({ label, children }: { label: string; children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 6 }}><T size={13.5} muted>{label}</T><View>{typeof children === 'string' ? <T size={13.5}>{children}</T> : children}</View></View>;
@@ -50,7 +51,7 @@ export default function TrainerPerfScreen() {
                       <Line label="Average progress to target">{pctTxt(s.avgGoal)}</Line>
                       <Line label="On track · at risk"><View style={{ flexDirection: 'row', gap: 6 }}><Pill tone="ok">{String(s.onTrack)}</Pill><Pill tone="no">{String(s.atRisk)}</Pill></View></Line>
                     </View>
-                    <View style={{ flexDirection: 'row' }}><Button small label="See their clients" onPress={() => { setCtrainer(x.p.id); router.navigate('/cperf' as never); }} /></View>
+                    <View style={{ flexDirection: 'row' }}><Button small label="See their clients" onPress={() => { setCtrainer(x.p.id); router.navigate(staffPath('client-performance') as never); }} /></View>
                   </View>
                 ))}
               </View>

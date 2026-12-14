@@ -16,6 +16,7 @@ import { Button, Empty, Pill } from '@/ui/primitives';
 import { Cols2, Kpis, ListRow, Panel, PanelHead, ScoreBar } from '@/ui/staff';
 import { Loaded, StaffPage } from './StaffPage';
 import { useActivity, useFinance, usePeople, usePerf, useStaff } from './StaffContext';
+import { staffPath } from '@/lib/paths';
 
 const plural = (n: number) => n + ' member' + (n === 1 ? '' : 's');
 
@@ -24,7 +25,7 @@ export default function OverviewScreen() {
   const router = useRouter();
   const people = usePeople(true), finance = useFinance(), perf = usePerf(14), activity = useActivity(true);
   const [missed, setMissed] = useState<Person | null>(null), [pay, setPay] = useState<Person | null>(null), [adding, setAdding] = useState(false);
-  const open = (id: string) => router.navigate(('/members/' + id) as never);
+  const open = (id: string) => router.navigate(staffPath('members/' + id) as never);
 
   return (
     <Loaded title="Business" queries={[people, finance, perf, activity]}>
@@ -51,7 +52,7 @@ export default function OverviewScreen() {
             ]} />
             <Cols2>
               <Panel title="Fees collected" aside="Last 6 months" pad><RevenueChart values={rev} months={months.map((d) => MO[d.getMonth()])} /></Panel>
-              <Panel title="Trainers" right={<Button small label="Details" onPress={() => router.navigate('/tperf' as never)} />}>
+              <Panel title="Trainers" right={<Button small label="Details" onPress={() => router.navigate(staffPath('trainer-performance') as never)} />}>
                 {board.length ? board.map(({ x, s }, i) => (
                   <ListRow key={x.p.id} first={i === 0} title={x.p.full_name} sub={s.mine.length + ' clients · ' + pctTxt(s.avgAtt) + ' workouts done · ' + (s.away ? s.followed + ' of ' + s.away + ' away reminded' : 'none away')}>
                     <ScoreBar value={s.score} />
@@ -60,7 +61,7 @@ export default function OverviewScreen() {
               </Panel>
             </Cols2>
             <Cols2>
-              <Panel title="Members at risk" right={<Button small label="All clients" onPress={() => router.navigate('/cperf' as never)} />}>
+              <Panel title="Members at risk" right={<Button small label="All clients" onPress={() => router.navigate(staffPath('client-performance') as never)} />}>
                 {risk.length ? risk.map(({ m, s }, i) => (
                   <ListRow key={m.profile_id} first={i === 0} title={m.p.full_name} onPress={() => open(m.profile_id)}
                     sub={(s.c.lastDone ? 'Last came ' + s.c.daysSince + ' days ago' : 'No workout marked yet') + ' · ' + trainerName(P, m.trainer_id)}>
@@ -80,7 +81,7 @@ export default function OverviewScreen() {
                 }) : <Empty>Everyone has paid.</Empty>}
                 {events.length ? (
                   <View>
-                    <PanelHead title="Coming events" right={<Button small label="Manage" onPress={() => router.navigate('/events' as never)} />} />
+                    <PanelHead title="Coming events" right={<Button small label="Manage" onPress={() => router.navigate(staffPath('events') as never)} />} />
                     {events.map((e, i) => <ListRow key={e.id} first={i === 0} title={e.title} sub={fmt(e.starts_on, true) + (e.starts_at ? ' · ' + e.starts_at.slice(0, 5) : '')} />)}
                   </View>
                 ) : null}

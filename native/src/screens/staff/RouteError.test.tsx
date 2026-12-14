@@ -15,7 +15,7 @@ import { StaffProvider } from './StaffContext';
 import { StaffShell } from './StaffShell';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/fees' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/fee-plans' }));
 const frame = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 
 function Boot({ role, children }: { role: PreviewRole; children: ReactNode }) {
@@ -37,13 +37,13 @@ test('the page says something went wrong, logs the error, and the whole menu is 
   await mount('owner');
   await screen.findByText('Please refresh the page.');
   expect(screen.getByText('Something went wrong')).toBeTruthy(); expect((Sentry as unknown as { addBreadcrumb: jest.Mock }).addBreadcrumb).toHaveBeenCalledWith(expect.objectContaining({ message: 'ui.screen_crashed', level: 'error', data: expect.objectContaining({ area: 'staff' }) }));
-  for (const label of ['Business', 'Members', 'Fee plans', 'Gym and hours', 'Workouts']) expect(screen.getByRole('button', { name: label })).toBeTruthy();
+  for (const label of ['Business', 'Members', 'Fee plans', 'Gym profile', 'Workouts']) expect(screen.getByRole('button', { name: label })).toBeTruthy();
 });
 test('the menu still works: choosing an item navigates', async () => {
   await mount('trainer');
   await screen.findByText('Please refresh the page.');
-  await fireEvent.press(screen.getByRole('button', { name: 'Diet templates' }));
-  expect(mockNavigate).toHaveBeenLastCalledWith('/templates');
+  await fireEvent.press(screen.getByRole('button', { name: 'Diets' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/staff/diets');
 });
 test('Try again calls retry', async () => {
   await mount('owner');

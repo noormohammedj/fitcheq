@@ -9,7 +9,7 @@ import { usePeople } from '../StaffContext';
 import MemberPage from './MemberPage';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/members/x' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/members/x' }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 
 const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
@@ -37,7 +37,7 @@ describe('the header', () => {
   test('"All members" goes back to the list', async () => {
     await show('owner');
     await fireEvent.press(screen.getByRole('button', { name: 'All members' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/members');
+    expect(mockNavigate).toHaveBeenCalledWith('/staff/members');
   });
   test('an unknown member says so', async () => {
     await mountStaff('owner', <ByNameMissing />, 'Member not found');
@@ -207,7 +207,7 @@ describe('Membership tab (owner)', () => {
       await open();
       await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
       await waitFor(() => expect(screen.getByText('Arjun Mehta removed')).toBeTruthy());
-      expect(mockNavigate).toHaveBeenCalledWith('/members');
+      expect(mockNavigate).toHaveBeenCalledWith('/staff/members');
     });
   });
 });

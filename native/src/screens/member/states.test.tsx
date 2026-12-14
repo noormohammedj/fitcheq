@@ -58,7 +58,7 @@ describe('Today', () => {
     await mount(<TodayScreen />, 'Hi, Arjun');
     expect(screen.getByText('Set your goal')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Set my goal' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/progress');
+    expect(mockNavigate).toHaveBeenCalledWith('/member/progress');
   });
   test('ticking a meal with no goal just says Logged; skipping says so', async () => {
     show({}, { target_weight: null });

@@ -13,6 +13,7 @@ import { Cols2, Kpis, ListRow, Panel, ScoreBar, Stat4 } from '@/ui/staff';
 import { clientTiles } from './clientSummary';
 import { Loaded, StaffPage } from './StaffPage';
 import { useActivity, usePeople, usePerf, useStaff } from './StaffContext';
+import { staffPath } from '@/lib/paths';
 
 // everyone who is active, the longest-away first, each with how they have been doing and a Remind button when they are away
 function Attendance({ list, people, activity, isAdmin, onOpen, onRemind }: { list: Person[]; people: People; activity: Activity; isAdmin: boolean; onOpen: (id: string) => void; onRemind: (m: Person) => void }) {
@@ -42,7 +43,7 @@ export default function TodayScreen() {
   const wide = useWindowDimensions().width > breakpoints.stack;
   const people = usePeople(true), activity = useActivity(true), perf = usePerf(14);
   const [remind, setRemind] = useState<Person | null>(null);
-  const open = (id: string) => router.navigate(('/members/' + id) as never);
+  const open = (id: string) => router.navigate(staffPath('members/' + id) as never);
 
   return (
     <Loaded title="Today" queries={[people, activity, perf]}>
@@ -63,7 +64,7 @@ export default function TodayScreen() {
                     <Stat4 flush items={[[mine.away ? mine.followed + '/' + mine.away : '—', 'away clients reminded'], [pctTxt(mine.avgAtt), 'client workouts done'], [pctTxt(mine.avgMeals), 'client meals had'], [mine.onTrack + ' · ' + mine.atRisk, 'on track · at risk']]} />
                   </View>
                 </View>
-                <T size={13} muted style={{ marginTop: 12 }}>{SCORE_HELP + ' '}<Text accessibilityRole="link" onPress={() => router.navigate('/cperf' as never)} style={{ color: colors.fg, fontFamily: fw[600], textDecorationLine: 'underline' }}>See each client</Text></T>
+                <T size={13} muted style={{ marginTop: 12 }}>{SCORE_HELP + ' '}<Text accessibilityRole="link" onPress={() => router.navigate(staffPath('client-performance') as never)} style={{ color: colors.fg, fontFamily: fw[600], textDecorationLine: 'underline' }}>See each client</Text></T>
               </Panel>
             )}
             <Cols2>
@@ -73,7 +74,7 @@ export default function TodayScreen() {
               <Panel title="Plans missing" aside="Meals not set for the next 3 days">
                 {gaps.length ? gaps.map((g, i) => (
                   <ListRow key={g.m.profile_id} first={i === 0} title={g.m.p.full_name} sub={'No meals for ' + g.days.map((d) => WD[dayIdx(parse(d))] + ' ' + parse(d).getDate()).join(', ')}>
-                    <Button small label="Plan" onPress={() => router.navigate(('/members/' + g.m.profile_id + '?day=' + g.days[0]) as never)} />
+                    <Button small label="Plan" onPress={() => router.navigate(staffPath('members/' + g.m.profile_id + '?day=' + g.days[0]) as never)} />
                   </ListRow>
                 )) : <Empty>Every client has meals for the next 3 days.</Empty>}
               </Panel>

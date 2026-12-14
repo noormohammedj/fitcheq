@@ -2,6 +2,8 @@
 // opened from the Gym tab, with a Back link. The root layout lets only a signed-in member or trainer open it.
 import { Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
+import { memberPath, staffPath } from '@/lib/paths';
+import { useSession } from '@/session/Session';
 import { DeleteAccountBody } from '@/screens/DeleteAccountScreen';
 import { Page } from '@/screens/member/Page';
 import { colors } from '@/theme/tokens';
@@ -9,10 +11,11 @@ import { Icon } from '@/ui/Icon';
 import { T } from '@/ui/primitives';
 
 export default function DeleteAccount() {
-  const router = useRouter();
+  const router = useRouter(), { me } = useSession();
+  const gym = me?.profile.role === 'member' ? memberPath('gym') : staffPath('gym');   // each person goes back to their own Gym
   return (
     <Page title="Delete your account" noDeletionBanner>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to Gym" onPress={() => router.navigate('/gym' as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 14, alignSelf: 'flex-start' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back to Gym" onPress={() => router.navigate(gym as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 14, alignSelf: 'flex-start' }}>
         <Icon name="back" size={18} color={colors.muted} /><T weight={600} muted>Back to Gym</T>
       </Pressable>
       <DeleteAccountBody />

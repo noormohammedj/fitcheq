@@ -20,7 +20,7 @@ registerServiceWorker();   // web only: lets the app install and open offline
 function Gate() {
   const { status, me, preview } = useSession();
   const role = me?.profile.role;
-  // which screen is open, by route pattern ("/(staff)/members/[id]"), never by the real ids or names in the address
+  // which screen is open, by route pattern ("/staff/members/[id]"), never by the real ids or names in the address
   const route = '/' + useSegments().join('/');
   useEffect(() => { log.screen(route); }, [route]);
   if (status === 'loading') return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}><ActivityIndicator color={colors.muted} /></View>;
@@ -29,8 +29,8 @@ function Gate() {
       {preview ? <PreviewBar /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Protected guard={status === 'out'}><Stack.Screen name="login" /></Stack.Protected>
-        <Stack.Protected guard={status === 'in' && role === 'member'}><Stack.Screen name="(member)" /></Stack.Protected>
-        <Stack.Protected guard={status === 'in' && role !== 'member'}><Stack.Screen name="(staff)" /></Stack.Protected>
+        <Stack.Protected guard={status === 'in' && role === 'member'}><Stack.Screen name="member" /></Stack.Protected>
+        <Stack.Protected guard={status === 'in' && role !== 'member'}><Stack.Screen name="staff" /></Stack.Protected>
         {/* FIT-123: one delete-account page for members and trainers; the owner has none */}
         <Stack.Protected guard={status === 'in' && role !== 'admin'}><Stack.Screen name="delete-account" /></Stack.Protected>
       </Stack>

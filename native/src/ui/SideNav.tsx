@@ -24,9 +24,9 @@ export function NavButton({ item, on, wide, onPress }: { item: NavItem; on: bool
   );
 }
 
-export function SideNav({ gym, who, items, isOn, onGo, onHome, onPassword, onSignOut, width = 228 }: {
+export function SideNav({ gym, who, items, isOn, onGo, onHome, onSignOut, width = 228 }: {
   width?: number; gym: string; who: string; items: readonly NavItem[]; isOn: (name: string) => boolean;
-  onGo: (name: string) => void; onHome: () => void; onPassword: () => void; onSignOut: () => void;
+  onGo: (name: string) => void; onHome: () => void; onSignOut: () => void;
 }) {
   return (
     <View style={[s.side, { width }]}>
@@ -38,7 +38,6 @@ export function SideNav({ gym, who, items, isOn, onGo, onHome, onPassword, onSig
         </View>
         {items.map((n) => <NavButton key={n[0]} item={n} wide on={isOn(n[0])} onPress={() => onGo(n[0])} />)}
         <View style={{ marginTop: 'auto', paddingTop: 14, gap: 2 }}>
-          <NavButton item={['pw', 'Password', 'settings']} wide on={false} onPress={onPassword} />
           <NavButton item={['out', 'Sign out', 'back']} wide on={false} onPress={onSignOut} />
         </View>
       </ScrollView>

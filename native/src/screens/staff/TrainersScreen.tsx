@@ -16,6 +16,7 @@ import { AutoGrid } from '@/ui/staff';
 import { DeletionPill } from './DeletionRequest';
 import { Loaded, StaffPage } from './StaffPage';
 import { usePeople, useRefresh, useStaff } from './StaffContext';
+import { staffPath } from '@/lib/paths';
 
 type Open = { kind: 'add' } | { kind: 'edit' | 'reset' | 'remove' | 'ignore'; x: TrainerPerson } | null;
 
@@ -77,7 +78,7 @@ export default function TrainersScreen() {
             {open?.kind === 'edit' ? <TrainerSheet trainer={open.x} onClose={close} /> : null}
             {open?.kind === 'reset' ? <ResetPasswordSheet userId={open.x.p.id} name={open.x.p.full_name} onClose={close} onDone={(pass) => showCredentials({ name: open.x.p.full_name, phone: open.x.p.phone, pass })} /> : null}
             {open?.kind === 'ignore' ? <IgnoreRequestSheet person={open.x.p} onClose={close} onIgnored={() => { void refresh(); }} /> : null}
-            {open?.kind === 'remove' ? <RemoveSheet person={open.x.p} people={P} onClose={close} onRemoved={() => { void refresh(); router.navigate('/trainers' as never); }} /> : null}
+            {open?.kind === 'remove' ? <RemoveSheet person={open.x.p} people={P} onClose={close} onRemoved={() => { void refresh(); router.navigate(staffPath('trainers') as never); }} /> : null}
           </StaffPage>
         );
       }}

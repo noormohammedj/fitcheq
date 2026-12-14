@@ -1,4 +1,4 @@
-// Gym and hours, Facilities, Events and Messages (owner). The expected text and numbers were read from the old web app running on the same
+// Gym profile, Facilities, Events and Messages (owner). The expected text and numbers were read from the old web app running on the same
 // sample data (localhost:8737, #preview=owner), not taken from this app's own output. Clock fixed to Sunday 6 Dec 2026 10:00.
 import { StyleSheet } from 'react-native';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
@@ -12,7 +12,7 @@ import MessagesScreen from './MessagesScreen';
 import { FAKE, mountStaff, resize } from './testUtils';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/gymprofile' }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }), usePathname: () => '/staff/gym-profile' }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 // the system time picker: a button that "picks" whatever time the test sets
 const mockPick = { h: 9, m: 0 };
@@ -39,11 +39,11 @@ function Unsave() { const { updateGym } = useSession(); return <Button label="un
 const RED = '#d9443a';
 const isRed = (label: string) => StyleSheet.flatten(within(screen.getByRole('button', { name: label })).getAllByText(/./)[0].props.style).color === RED;   // a time box's text colour
 
-describe('Gym and hours', () => {
-  const open = (w = 1280) => mountStaff('owner', <><GymProfileScreen /><GymProbe /></>, 'Gym and hours', w);
+describe('Gym profile', () => {
+  const open = (w = 1280) => mountStaff('owner', <><GymProfileScreen /><GymProbe /></>, 'Gym profile', w);
 
   test('FIT-142: hours never saved are flagged, the suggested times are all red, and it clears once saved', async () => {
-    await mountStaff('owner', <><GymProfileScreen /><Unsave /></>, 'Gym and hours');
+    await mountStaff('owner', <><GymProfileScreen /><Unsave /></>, 'Gym profile');
     expect(screen.queryByText(/not saved yet/)).toBeNull();                      // the sample gym has saved hours
     await fireEvent.press(screen.getByRole('button', { name: 'unsave' }));
     expect(await screen.findByText(/Your opening hours are not saved yet.*Members still see “Mon–Sat 5:30 am–10 pm · Sun 6 am–12 pm”/)).toBeTruthy();
@@ -101,6 +101,13 @@ describe('Gym and hours', () => {
     expect(screen.getAllByRole('checkbox', { name: 'Closed' })).toHaveLength(7);
     expect(screen.getByRole('button', { name: 'Monday opens' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save gym details' })).toBeTruthy();
+  });
+
+  test('the owner changes their password here, not in the menu (a preview says so)', async () => {
+    await open(1280);
+    expect(screen.queryByRole('button', { name: 'Password' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change password' }));
+    await waitFor(() => expect(screen.getByText('This is a preview with sample data')).toBeTruthy());
   });
 
   test('saving without a change keeps the details and says so', async () => {

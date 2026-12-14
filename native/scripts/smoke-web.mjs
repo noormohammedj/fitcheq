@@ -1,5 +1,7 @@
 // Smoke test for the exported web app (run `npm run export:web` first). It serves dist/, opens each role's sample-data preview in headless
 // Chrome, visits every menu item (or tab), and checks that the right page opened with its content and that nothing threw or logged an error.
+// It types every address of the app, as a fresh page load, as each role (and signed out) and checks that a person opens only the pages of their own
+// menu and that every other address, including ones that do not exist and the router's built-in site map, ends on their first page (or on sign-in).
 // It also reloads on a deep link to prove a page keeps its place, checks a few layouts, and checks the #as= sign-in links.
 // Nothing here reaches Supabase: pages use sample data, and the sign-in form is filled in but never sent.
 //
@@ -29,32 +31,41 @@ if (!existsSync(join(DIST, 'index.html'))) { console.error('dist/index.html is m
 // what each role should see: [menu label, route, text that only that page has]
 const PAGES = {
   owner: [
-    ['Business', '/overview', 'Fees collected'], ['Members', '/members', 'Arjun Mehta'], ['Client performance', '/cperf', 'Arjun Mehta'], ['Trainer performance', '/tperf', 'Karthik Selvam'],
-    ['Trainers', '/trainers', 'Add trainer'], ['Fee plans', '/fees', 'Quarterly'], ['Gym and hours', '/gymprofile', 'Opening hours'], ['Facilities', '/facilities', 'Spin bikes'],
-    ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A'],
+    ['Business', '/staff/business', 'Fees collected'], ['Members', '/staff/members', 'Arjun Mehta'], ['Client performance', '/staff/client-performance', 'Arjun Mehta'], ['Trainer performance', '/staff/trainer-performance', 'Karthik Selvam'],
+    ['Trainers', '/staff/trainers', 'Add trainer'], ['Fee plans', '/staff/fee-plans', 'Quarterly'], ['Gym profile', '/staff/gym-profile', 'Opening hours'], ['Facilities', '/staff/facilities', 'Spin bikes'],
+    ['Diets', '/staff/diets', 'Starting points only'], ['Workouts', '/staff/workouts', 'Full body A'],
   ],
   trainer: [
-    ['Today', '/daily', 'Attendance'], ['Members', '/members', 'Arjun Mehta'], ['Client performance', '/cperf', 'Arjun Mehta'], ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A'], ['Gym', '/gym', 'Members summary'],
+    ['Today', '/staff/today', 'Attendance'], ['Members', '/staff/members', 'Arjun Mehta'], ['Client performance', '/staff/client-performance', 'Arjun Mehta'], ['Diets', '/staff/diets', 'Starting points only'], ['Workouts', '/staff/workouts', 'Full body A'], ['Gym', '/staff/gym', 'Members summary'],
   ],
   member: [
-    ['Today', '/today', 'Hi, Arjun'], ['Diet', '/diet', 'Your own plan from'], ['Workouts', '/workouts', 'workouts done in the last 2 weeks'], ['Progress', '/progress', 'Log today’s weight'], ['Gym', '/gym', 'Opening hours'],
+    ['Today', '/member/today', 'Hi, Arjun'], ['Diet', '/member/diet', 'Your own plan from'], ['Workouts', '/member/workouts', 'workouts done in the last 2 weeks'], ['Progress', '/member/progress', 'Log today’s weight'], ['Gym', '/member/gym', 'Opening hours'],
   ],
 };
 // below 900 px the owner and trainer get a bottom tab bar and a slide-out menu: [label, route, text that only that page has]
 const PHONE = {
   owner: {
-    tabs: [['Business', '/overview', 'Fees collected'], ['Members', '/members', 'Arjun Mehta'], ['Performance', '/tperf', 'Karthik Selvam'], ['Facilities', '/facilities', 'Spin bikes']],
-    menu: [['Client performance', '/cperf', 'Arjun Mehta'], ['Trainers', '/trainers', 'Add trainer'], ['Fee plans', '/fees', 'Quarterly'], ['Gym and hours', '/gymprofile', 'Opening hours'],
-      ['Diet templates', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A']],
+    tabs: [['Business', '/staff/business', 'Fees collected'], ['Members', '/staff/members', 'Arjun Mehta'], ['Performance', '/staff/trainer-performance', 'Karthik Selvam'], ['Facilities', '/staff/facilities', 'Spin bikes']],
+    menu: [['Client performance', '/staff/client-performance', 'Arjun Mehta'], ['Trainers', '/staff/trainers', 'Add trainer'], ['Fee plans', '/staff/fee-plans', 'Quarterly'], ['Gym profile', '/staff/gym-profile', 'Opening hours'],
+      ['Diets', '/staff/diets', 'Starting points only'], ['Workouts', '/staff/workouts', 'Full body A']],
   },
   trainer: {
-    tabs: [['Members', '/members', 'Arjun Mehta'], ['Today', '/daily', 'Attendance'], ['Diet', '/templates', 'Starting points only'], ['Workouts', '/library', 'Full body A'], ['Gym', '/gym', 'Members summary']],
-    menu: [['Client performance', '/cperf', 'Arjun Mehta']],
+    tabs: [['Members', '/staff/members', 'Arjun Mehta'], ['Today', '/staff/today', 'Attendance'], ['Diets', '/staff/diets', 'Starting points only'], ['Workouts', '/staff/workouts', 'Full body A'], ['Gym', '/staff/gym', 'Members summary']],
+    menu: [['Client performance', '/staff/client-performance', 'Arjun Mehta']],
   },
 };
 // reloading on these must keep the page, not fall back to Home
-const DEEP = { owner: ['/library', 'Full body A'], trainer: ['/library', 'Full body A'], member: ['/workouts', 'workouts done in the last 2 weeks'] };
-const BAD = ['Something went wrong', 'Unmatched Route', 'This screen doesn’t exist'];
+const DEEP = { owner: ['/staff/workouts', 'Full body A'], trainer: ['/staff/workouts', 'Full body A'], member: ['/member/workouts', 'workouts done in the last 2 weeks'] };
+// where every person lands when an address is not theirs: the first page of their menu
+const HOME = { owner: '/staff/business', trainer: '/staff/today', member: '/member/today' };
+const STAFF_PAGES = ['today', 'members', 'client-performance', 'diets', 'workouts', 'business', 'trainer-performance', 'trainers', 'fee-plans', 'gym-profile', 'facilities', 'events', 'messages'];
+const MEMBER_PAGES = ['today', 'diet', 'workouts', 'progress', 'gym'];
+// addresses that are not a page of the app (the old flat ones, unknown ones, the router's own site map, group names)
+const STRANGE = ['/', '/staff', '/member', '/login', '/test', '/a/b/c', '/_sitemap', '/staff/_sitemap', '/staff/test', '/member/test', '/staff/members/x/y', '/member/today/x', '/(staff)/business', '/(member)/today', '/%20',
+  // the staff names used before the addresses matched the menu labels, and the trainer's Gym page that comes with FIT-123: none is a page yet
+  ...['daily', 'library', 'templates', 'cperf', 'tperf', 'overview', 'fees', 'gymprofile', 'gym'].map((n) => '/staff/' + n),
+  ...[...STAFF_PAGES, ...MEMBER_PAGES].map((n) => '/' + n)];
+const BAD = ['Something went wrong', 'Unmatched Route', 'This screen doesn’t exist', 'System Information'];
 
 // ---------- static server for dist/ (unknown paths get index.html, as a single-page app host would) ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.map': 'application/json' };
@@ -145,8 +156,45 @@ async function runRole(role) {
   const [deepRoute, deepMarker] = DEEP[role];
   await s('Page.navigate', { url: `${origin}${deepRoute}?r=${Date.now()}#preview=${role}` });
   ok(await until(async () => (await ev('location.pathname')) === BASE + deepRoute && ((await text()) || '').includes(deepMarker)), `a reload on ${deepRoute} keeps that page`);
+  await accessChecks(role, { s, ev, ok, until, text });
   await layoutChecks(role, { s, ev, ok, until, click, text });
   ok(problems.length === 0, 'no uncaught errors or console errors' + (problems.length ? ': ' + [...new Set(problems)].slice(0, 5).join(' || ') : ''));
+  await browser.send('Target.closeTarget', { targetId }).catch(() => {});
+  return out;
+}
+
+// typed addresses: each one is a fresh page load, which is what typing it in the address bar (or following a shared link) does
+async function accessChecks(role, { s, ev, ok, until, text }) {
+  const own = new Set(PAGES[role].map((p) => p[1]));
+  const addresses = [...STAFF_PAGES.map((n) => '/staff/' + n), ...MEMBER_PAGES.map((n) => '/member/' + n), ...STRANGE];
+  const wrong = [];
+  for (const addr of [...new Set(addresses)]) {
+    const want = own.has(addr) ? addr : HOME[role];
+    await s('Page.navigate', { url: `${origin}${addr}?r=${Date.now()}#preview=${role}` });
+    await until(async () => ((await text()) || '').includes('Sample data'), 20000);
+    await until(async () => (await ev('location.pathname')) === BASE + want, 4000);
+    const at = (await ev('location.pathname')).slice(BASE.length), t = (await text()) || '', bad = BAD.find((b) => t.includes(b));
+    if (at !== want || bad) wrong.push(`${addr} -> ${at}${bad ? ' (shows ' + bad + ')' : ''} (wanted ${want})`);
+  }
+  ok(wrong.length === 0, `${addresses.length} typed addresses: the ${own.size} pages of the ${role}'s menu open, every other one ends on ${HOME[role]}` + (wrong.length ? ': ' + wrong.join('; ') : ''));
+}
+// signed out, nothing is a page: every address ends on the sign-in form
+async function signedOutChecks() {
+  const out = [], ok = (c, m) => { out.push((c ? 'PASS ' : 'FAIL ') + m); return c; };
+  const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
+  const s = (m, p) => browser.send(m, p, sessionId);
+  await s('Page.enable'); await s('Runtime.enable'); await s('Network.enable'); await s('Network.setBlockedURLs', { urls: ['*supabase.co*'] });
+  const ev = async (e) => { const r = await s('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); return r.exceptionDetails ? undefined : r.result.value; };
+  const addresses = [...STAFF_PAGES.map((n) => '/staff/' + n), ...MEMBER_PAGES.map((n) => '/member/' + n), ...STRANGE], wrong = [];
+  for (const addr of [...new Set(addresses)]) {
+    await s('Page.navigate', { url: `${origin}${addr}?r=${Date.now()}` });
+    const done = async () => (await ev('location.pathname')) === BASE + '/login' && (await ev(`!!document.querySelector('input[aria-label="Mobile number"]')`)) === true;
+    let good = false; for (let i = 0; i < 100 && !good; i++) { good = await done().catch(() => false); if (!good) await sleep(150); }
+    const t = (await ev('document.body.innerText')) || '';
+    if (!good || BAD.some((b) => t.includes(b))) wrong.push(`${addr} -> ${await ev('location.pathname')}`);
+  }
+  ok(wrong.length === 0, `signed out: ${addresses.length} typed addresses all end on the sign-in form` + (wrong.length ? ': ' + wrong.join('; ') : ''));
   await browser.send('Target.closeTarget', { targetId }).catch(() => {});
   return out;
 }
@@ -159,7 +207,7 @@ async function layoutChecks(role, { s, ev, ok, until, click, text }) {
   const show = async (path, marker) => { await s('Page.navigate', { url: `${origin}${path}?r=${Date.now()}#preview=${role}` }); await until(async () => ((await text()) || '').includes(marker)); await sleep(400); };
 
   if (role === 'member') {
-    await show('/progress', 'Log today’s weight');
+    await show('/member/progress', 'Log today’s weight');
     for (const w of [390, 1280]) {
       await width(w);
       await sleep(400);
@@ -167,8 +215,8 @@ async function layoutChecks(role, { s, ev, ok, until, click, text }) {
       const tabs = await ev(`[...document.querySelectorAll('[role=tablist] [role=tab]')].map((a) => { const icon = a.querySelector('svg').getBoundingClientRect(), label = [...a.querySelectorAll('div,span')].find((x) => !x.children.length && x.textContent.trim()).getBoundingClientRect(); return label.height >= 12 && label.top >= icon.bottom - 2 && label.bottom <= a.getBoundingClientRect().bottom + 1; })`);
       if (w < 900) ok(tabs?.length === 5 && tabs.every(Boolean), `at ${w} px each tab name is readable under its icon`);
       else {
-        // wide screens get the owner's frame: a sidebar with the five names, Password and Sign out, and no bottom tab bar
-        const side = await ev(`['Today', 'Diet', 'Workouts', 'Progress', 'Gym', 'Password', 'Sign out'].map((n) => { const b = [...document.querySelectorAll('[role=button]')].find((x) => x.getAttribute('aria-label') === n && !x.closest('[inert]')); if (!b) return false; const r = b.getBoundingClientRect(); return r.height > 0 && r.left < 228; })`);
+        // wide screens get the owner's frame: a sidebar with the five names and Sign out (no Password: it is in the Gym tab), and no bottom tab bar
+        const side = await ev(`['Today', 'Diet', 'Workouts', 'Progress', 'Gym', 'Sign out'].map((n) => { const b = [...document.querySelectorAll('[role=button]')].find((x) => x.getAttribute('aria-label') === n && !x.closest('[inert]')); if (!b) return false; const r = b.getBoundingClientRect(); return r.height > 0 && r.left < 228; })`);
         const bar = await ev(`[...document.querySelectorAll('[role=tablist]')].some((t) => t.getBoundingClientRect().height > 0)`);
         ok(side?.every(Boolean) && !bar, `at ${w} px the member has the sidebar menu and no bottom tab bar`);
       }
@@ -201,14 +249,14 @@ async function layoutChecks(role, { s, ev, ok, until, click, text }) {
       ok(!!here && !(await ev(`!!${label('Close menu')}`)), `phone menu ${name}: opens ${route}, shows “${marker}” and the menu closes` + (opened ? '' : ' (not in the menu)'));
     }
     await tap('Menu'); await sleep(450);
-    ok(!!(await ev(`!!${label('Password')}`)) && !!(await ev(`!!${label('Sign out')}`)), 'the menu has Password and Sign out');
+    ok(!(await ev(`!!${label('Password')}`)) && !!(await ev(`!!${label('Sign out')}`)), 'the menu has Sign out and no Password');
     await tap('Close menu'); await sleep(450);
     ok(!(await ev(`!!${label('Sign out')}`)), 'tapping the dimmed area closes the menu');
     await width(1280);
   }
   if (role === 'owner') {
     await width(390);
-    await show('/members', 'Arjun Mehta');
+    await show('/staff/members', 'Arjun Mehta');
     const badge = await box(leaf('Not seen 3 days') + '?.parentElement || ' + leaf('Not seen 2 days') + '?.parentElement'), next = await box(leaf('14 days: '));
     const label = next || await box(`[...document.querySelectorAll('div,span')].find((x) => !x.children.length && x.textContent.startsWith('14 days'))`);
     ok(!!badge && !!label && (label.left >= badge.right - 1 || label.top >= badge.bottom - 1), 'on a phone the "14 days" label does not cover the attendance badge');
@@ -236,6 +284,12 @@ async function layoutChecks(role, { s, ev, ok, until, click, text }) {
 // ---------- run ----------
 let failed = 0, passed = 0, broken = 0;
 console.log(`Browser: ${chromeBin}\nApp:     ${origin} (dist/, sample data)\n`);
+try {
+  const r = await signedOutChecks(), f = r.filter((l) => l.startsWith('FAIL')).length;
+  console.log(`== signed out: ${r.length - f} passed, ${f} failed`);
+  for (const line of r) if (verbose || line.startsWith('FAIL')) console.log('  ' + line);
+  passed += r.length - f; failed += f;
+} catch (e) { console.log(`== signed out: could not run (${e.message})`); broken++; }
 for (const role of roles) {
   try {
     const r = await runRole(role), f = r.filter((l) => l.startsWith('FAIL')).length;
