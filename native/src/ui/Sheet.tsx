@@ -13,7 +13,8 @@ export function Sheet({ title, onClose, children, visible = true }: { title?: st
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView testID="sheet" accessibilityViewIsModal behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.wrap, wide && s.wrapWide]}>
-        <Pressable accessibilityLabel="Close" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
+        {/* tap outside to close: for people who can see it. Screen readers get the ✕, so this is hidden from them and Close is announced once */}
+        <Pressable accessibilityLabel="Close" accessibilityRole="button" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[s.sheet, wide && s.sheetWide]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.x} hitSlop={8}><Icon name="x" size={18} /></Pressable>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 22, paddingBottom: 26 }}>
