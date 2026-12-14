@@ -84,6 +84,21 @@ describe('sign-in screen', () => {
   });
 });
 
+// FIT-148: when the sign-in service cannot be reached, or answers with an error page, the person reads a plain sentence and nothing technical
+test.each([
+  ['cannot be reached', { message: 'Failed to fetch https://abcdefghijklmnopqrst.supabase.co/auth/v1/token?grant_type=password', name: 'AuthRetryableFetchError' }, 'We can’t connect right now. Please check your internet connection and try again.'],
+  ['answers with an error page', { message: '<!DOCTYPE html><html><head><title>abcdefghijklmnopqrst.supabase.co | 522</title></head></html>', status: 522 }, 'Something went wrong on our side. Please try again in a few minutes.'],
+  ['says something unknown', { message: 'unexpected failure in module auth/v1 at 10.0.0.1:5432' }, 'Something went wrong. Please try again.'],
+])('sign-in when the service %s shows a plain sentence only', async (_name, error, sentence) => {
+  setClient({ auth: { getSession: async () => ({ data: { session: null } }), signInWithPassword: async () => ({ error }), signOut: async () => ({}), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }, from: () => ({}) });
+  await render(wrap(<LoginScreen />));
+  await fireEvent.changeText(screen.getByLabelText('Mobile number'), '9876543210');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'whatever1');
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(screen.getByText(sentence)).toBeTruthy());
+  expect(screen.queryByText(/supabase|https?:|<|auth\/v1|5432|fetch/i)).toBeNull();
+});
+
 describe('Today screen', () => {
   function Boot({ children }: { children: ReactNode }) {
     const { status, startPreview } = useSession(), started = useRef(false);
@@ -202,9 +217,10 @@ describe('sign-in screen: other states', () => {
       expect(screen.getByRole('button', { name: 'Sign in' }).props.accessibilityState.disabled).toBe(false);
     });
   });
-  test('if the saved session could not be loaded, the reason is shown above the button', async () => {
+  test('if the saved session could not be loaded, a plain reason is shown above the button', async () => {
     await mount({ getSession: async () => { throw new Error('Network request failed'); } });
-    await waitFor(() => expect(screen.getByText('Network request failed')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('We can’t connect right now. Please check your internet connection and try again.')).toBeTruthy());
+    expect(screen.queryByText(/Network request failed/)).toBeNull();                 // the library's own words are never shown
   });
   test('a "sign in as" link pre-fills that trial login', async () => {
     withShortcuts();
