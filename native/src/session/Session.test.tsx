@@ -78,7 +78,7 @@ describe('opening the app', () => {
   });
   test('with no connection nobody is signed out: sign-in shows the error and the saved login stays', async () => {
     stub({ userError: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } }); await mount();
-    await screen.findByText('status:out · error: Failed to fetch');
+    await screen.findByText('status:out · error: We can’t connect right now. Please check your internet connection and try again.');   // never "Failed to fetch"
     expect(auth.signOut).not.toHaveBeenCalled();
   });
   test('if loading fails, sign-in shows a friendly message instead of crashing', async () => {

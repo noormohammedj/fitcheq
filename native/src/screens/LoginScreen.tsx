@@ -1,6 +1,7 @@
 // The sign-in screen (index.html #login): mobile number and password, plus the one-tap trial logins.
 import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { errorText } from '@/auth/auth';
 import { CONFIG } from '@/config';
 import { phone10 } from '@/lib/format';
 import { asFromLocation } from '@/lib/links';
@@ -25,7 +26,7 @@ export function LoginScreen() {
     if (phone10(phone).length !== 10) return setErr('Enter your 10-digit mobile number.');
     if (!password) return setErr('Enter your password.');
     setBusy(true);
-    try { await signIn(phone10(phone), password); } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong. Please try again.'); setBusy(false); }
+    try { await signIn(phone10(phone), password); } catch (e) { setErr(errorText(e)); setBusy(false); }
   }
 
   return (

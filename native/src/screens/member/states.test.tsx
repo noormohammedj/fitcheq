@@ -123,7 +123,7 @@ describe('Today', () => {
     await mount(<TodayScreen />, 'Hi, Arjun');
     markWorkoutMock.mockRejectedValueOnce(new Error('Offline'));
     await fireEvent.press(screen.getByRole('button', { name: 'Mark as done' }));
-    await screen.findByText('Offline');
+    await screen.findByText('We can’t connect right now. Please check your internet connection and try again.');   // a plain sentence, never the library's own words
   });
 
   test.each([
@@ -223,7 +223,7 @@ describe('Workouts', () => {
     await screen.findByText('Marked as skipped');
     markWorkoutMock.mockRejectedValueOnce(new Error('Offline'));
     await fireEvent.press(screen.getByRole('button', { name: 'Mark as done' }));
-    await screen.findByText('Offline');
+    await screen.findByText('We can’t connect right now. Please check your internet connection and try again.');   // a plain sentence, never the library's own words
   });
   test('a done workout can be put back to not marked', async () => {
     const S = show({ wa: [...base.wa, aWorkout('done')] });
@@ -293,7 +293,7 @@ describe('Progress', () => {
     expect(saveWeightMock).toHaveBeenLastCalledWith(S, 79.5);
     saveWeightMock.mockRejectedValueOnce(new Error('Offline'));
     await fireEvent.press(screen.getAllByRole('button', { name: 'Save' })[0]);
-    await screen.findByText('Offline');
+    await screen.findByText('We can’t connect right now. Please check your internet connection and try again.');   // a plain sentence, never the library's own words
   });
   test('changing the diet and the goal sends both with the target and height', async () => {
     const S = show({}, { target_weight: 75, height_cm: 175, goal: 'lose', diet_type: 'veg' });
@@ -307,7 +307,7 @@ describe('Progress', () => {
     expect(saveGoalMock).toHaveBeenLastCalledWith(S, { diet: 'nonveg', target: '75', height: '175', goal: 'gain' });
     saveGoalMock.mockRejectedValueOnce(new Error('Offline'));
     await fireEvent.press(screen.getByRole('button', { name: 'Save my goal' }));
-    await screen.findByText('Offline');
+    await screen.findByText('We can’t connect right now. Please check your internet connection and try again.');   // a plain sentence, never the library's own words
   });
 });
 
