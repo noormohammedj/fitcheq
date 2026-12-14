@@ -11,8 +11,10 @@ import { ToastProvider } from '@/ui/Toast';
 import { PreviewBar } from '@/screens/PreviewBar';
 import { colors } from '@/theme/tokens';
 import { initLogging, log } from '@/lib/log';
+import { registerServiceWorker } from '@/lib/pwa';
 
 initLogging();          // before anything draws, so start-up problems are caught too
+registerServiceWorker();   // web only: lets the app install and open offline
 
 // Shows the right part of the app for whoever is signed in. Anything else redirects to the first allowed screen.
 function Gate() {
