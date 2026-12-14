@@ -29,6 +29,40 @@ manifest link and iPhone settings), `manifest.webmanifest`, `sw.js` (service wor
 worker is registered only in a built app (not `npm run web`), caches only this site's own files, and never sees sign-in or gym data.
 To test: `npm run export:web`, serve `dist/`, open it in Chrome > DevTools > Application.
 
+## Account deletion requests (members and trainers)
+
+A member or trainer opens **Delete account** (a button on the Gym tab) on one shared page, `/delete-account` (`src/app/delete-account.tsx`, the page itself is
+`src/screens/DeleteAccountScreen.tsx`). It says that all their data is removed once the gym owner accepts, that this cannot be undone, and asks for consent
+before the request can be sent. **Nothing is deleted automatically.** The owner removes the account with the usual **Remove** (which deletes the login and all
+the person's data, payment history included) or **ignores** the request; an ignored request is shown to the person once ("Got it") and they may ask again.
+The owner has no Delete account, and the shared trial logins cannot be removed by the owner, so they cannot complete a request.
+
+- **Database:** one table, `fq_deletion_requests` (one row per person, `status` is `pending` or `ignored`), migration
+  `supabase/migrations/20261214120000_fitcheq_delete_requests.sql` with a rollback. A person sees and adds only their own row and clears it only once ignored;
+  the owner reads the gym's requests and can only mark one ignored; nobody can withdraw a pending request. Removing the login removes the request with it.
+- **Deploys never run migrations.** Apply the migration to a project before deploying a build that uses it (staging first, prod only with the owner's approval),
+  then check the shape with `npm run contract:check -- staging` (or `prod`). Merging this feature without the table makes the Delete account button fail.
+- **What each side sees:** the person gets a red banner on every page while the request waits and the Gym tab's button reads "Deletion requested" (greyed out);
+  the owner gets a red label (`DeletionPill`, "Overdue request" after 7 days: `DELETION_DAYS` in `src/lib/deletion.ts`) on the Members list and the Trainers cards,
+  and a notice with **Remove account** and **Ignore request** on the member's page. The banner reaches every page through `BannerSlot` (filled by the member and staff frames).
+- **Looking at the owner's side with sample data:** open `#preview=owner&requests` (a few requests are already there; a plain `#preview=owner` has none).
+
+## The trainer's Gym tab
+
+Trainers have a **Gym** tab (route `gym`, `src/screens/staff/GymTabScreen.tsx`): the member app's Gym screen (opening hours, address and phone, events, messages,
+facilities, change password, sign out, Delete account; the sections are shared in `src/screens/gymSections.tsx`) with a **Members summary** where a member sees
+"My trainer": Clients, Came today, Away 3+ days and Plans ready for the next 3 days (`src/screens/staff/clientSummary.ts`, the same numbers as Today), which opens Members.
+It shows nothing about money and only the gym's own messages. The route has the same name as the member app's; each role's guard in `src/screens/Gate.tsx` opens its own.
+
+## How errors and messages are shown
+
+- **No technical detail ever reaches the screen.** `errorText()` (`src/auth/auth.ts`) is an allow-list: only a sentence the app wrote itself (a plain `Error`, such as
+  "Enter the name") is shown as it is; anything from the network, the server or the database becomes a plain sentence by kind ("We can't connect right now…",
+  "Something went wrong on our side…", session ended, no access, already exists, unknown). So: throw a plain `Error` with a sentence for people, and never put a
+  library's message into an `Error` you throw. The raw error still goes to the logs. Tests: `src/auth/auth.test.ts` ("no technical detail reaches the screen").
+- **Messages (toasts) while a dialog is open** are drawn in the dialog's own layer, in the usual place, by `SheetToast` (`src/ui/Toast.tsx`, used by `src/ui/Sheet.tsx`);
+  otherwise a dialog's overlay would cover them. Build every pop-up on `Sheet` so this works.
+
 ## Environments: same layout, only the files and credentials change
 
 Two environments, `staging` and `prod`. The code is the same in both; the environment name is the only switch (`EXPO_PUBLIC_APP_ENV`).
