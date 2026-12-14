@@ -1,6 +1,5 @@
 // Member tab 5: opening hours, membership, fee plans, trainer, events, messages, facilities, change password and sign out.
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { openState, schedOf } from '@/lib/hours';
 import { inr, initials } from '@/lib/format';
 import { paidState } from '@/lib/consistency';
@@ -10,13 +9,13 @@ import { useChangePassword } from '@/sheets/useChangePassword';
 import { Avatar, Button, Group, Pill, Row, Section, T } from '@/ui/primitives';
 import { useSession } from '@/session/Session';
 import { useMember } from './MemberContext';
+import { DeleteAccountButton } from '../DeleteAccountButton';
 import { EventsSection, FacilitiesSection, HoursSection, InfoRow, MessagesSection } from '../gymSections';
 import { Cols, Page } from './Page';
 
 export function GymScreen() {
   const { S } = useMember();
   const { signOut } = useSession();
-  const router = useRouter();
   const pw = useChangePassword();
   const g = S.me.gym, c = coachOf(S), p = paidState(S.m), sc = schedOf(g), st = openState(sc);
   const k = (label: string, value: string, first?: boolean) => <InfoRow label={label} value={value} first={first} />;
@@ -74,7 +73,7 @@ export function GymScreen() {
         <Button flex={1} label="Sign out" onPress={() => { void signOut(); }} />
       </View>
       {/* FIT-123: asks the gym owner to delete the account; the page explains it and asks for consent */}
-      <View style={{ marginTop: 10 }}><Button kind="danger" label="Delete account" onPress={() => router.navigate('/delete-account' as never)} /></View>
+      <DeleteAccountButton />
       {pw.sheet}
     </Page>
   );

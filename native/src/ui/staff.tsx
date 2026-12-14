@@ -182,7 +182,7 @@ const s = StyleSheet.create({
   segOn: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   table: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, overflow: 'hidden' },
   tr: { flexDirection: 'row', alignItems: 'center' },
-  hot: { backgroundColor: colors.noSoft },
+  hot: { backgroundColor: colors.noTint },   // lighter than the soft red of the pills, so a pill on a highlighted row still shows
   trLine: { borderTopWidth: 1, borderTopColor: colors.line },
   cell: { paddingVertical: 11, paddingHorizontal: 14, minWidth: 0, justifyContent: 'center' },
   thCell: { backgroundColor: colors.surface, paddingVertical: 9 },

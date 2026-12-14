@@ -1,7 +1,8 @@
 // FIT-123: the trainer's Gym tab. The member app's Gym screen with a summary of the trainer's members where a member sees "My trainer"; no money.
 // (Sample data: trainer Priya Raman has 3 clients; clock fixed to Sunday 6 December 2026.)
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { setClient } from '@/lib/supabase';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { getClient, setClient } from '@/lib/supabase';
+import { MyDeletionRequestProvider } from '../DeleteAccountButton';
 import GymTabScreen from './GymTabScreen';
 import { FAKE, mountStaff } from './testUtils';
 
@@ -52,4 +53,17 @@ test('Change password and Sign out are here as in the member app, and Delete acc
 test('the owner has no Gym tab: they are sent to their own first page', async () => {
   await mountStaff('owner', <GymTabScreen />, 'redirected:/overview');
   expect(screen.queryByText('Members summary')).toBeNull();
+});
+
+test('a trainer whose request is waiting sees the Delete account button greyed out as "Deletion requested"', async () => {
+  const qc = await mountStaff('trainer', <MyDeletionRequestProvider><GymTabScreen /></MyDeletionRequestProvider>, 'Members summary');
+  expect(screen.getByRole('button', { name: 'Delete account' })).toBeTruthy();
+  const me = ((await getClient().auth.getUser()) as { data: { user: { id: string } } }).data.user.id;
+  await getClient().from('fq_deletion_requests').insert({ profile_id: me, gym_id: 'g', role: 'trainer' });
+  await act(async () => { await qc.invalidateQueries(); });
+  const waiting = await screen.findByRole('button', { name: 'Deletion requested' });
+  expect(waiting.props.accessibilityState.disabled).toBe(true);
+  expect(screen.queryByRole('button', { name: 'Delete account' })).toBeNull();
+  await fireEvent.press(waiting);
+  expect(mockNavigate).not.toHaveBeenCalledWith('/delete-account');
 });
