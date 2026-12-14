@@ -10,6 +10,7 @@ import { useSession } from '@/session/Session';
 import { colors } from '@/theme/tokens';
 import { Button, Group, Section, T } from '@/ui/primitives';
 import { Chevron, Kpis } from '@/ui/staff';
+import { DeleteAccountButton } from '../DeleteAccountButton';
 import { EventsSection, FacilitiesSection, HoursSection, InfoRow, MessagesSection } from '../gymSections';
 import { Cols } from '../member/Page';
 import { clientTiles } from './clientSummary';
@@ -55,7 +56,7 @@ export default function GymTabScreen() {
               <Button flex={1} label="Sign out" onPress={() => { void signOut(); }} />
             </View>
             {/* FIT-123: asks the gym owner to delete the account; the page explains it and asks for consent */}
-            <View style={{ marginTop: 10 }}><Button kind="danger" label="Delete account" onPress={() => router.navigate('/delete-account' as never)} /></View>
+            <DeleteAccountButton />
             {pw.sheet}
           </StaffPage>
         );

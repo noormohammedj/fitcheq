@@ -10,6 +10,7 @@ import { ToastProvider } from '@/ui/Toast';
 import type { PreviewRole } from '@/lib/mockClient';
 import DeleteAccount from '@/app/delete-account';
 import { BannerSlotProvider } from './BannerSlot';
+import { MyDeletionRequestProvider } from './DeleteAccountButton';
 import { DeletionBanner } from './DeletionBanner';
 import { GymScreen } from './member/GymScreen';
 import { MemberProvider } from './member/MemberContext';
@@ -38,7 +39,7 @@ async function mount(role: PreviewRole, node: ReactNode, ready: string | RegExp)
 const rows = async () => ((await getClient().from('fq_deletion_requests').select('*')) as { data: { profile_id: string; role: string; status: string }[] }).data;
 const myId = async () => ((await getClient().auth.getUser()) as { data: { user: { id: string } } }).data.user.id;
 const reload = (qc: QueryClient) => act(async () => { await qc.invalidateQueries(); });
-const asMember = (node: ReactNode) => <MemberProvider><BannerSlotProvider value={<DeletionBanner />}>{node}</BannerSlotProvider></MemberProvider>;
+const asMember = (node: ReactNode) => <MemberProvider><MyDeletionRequestProvider><BannerSlotProvider value={<DeletionBanner />}>{node}</BannerSlotProvider></MyDeletionRequestProvider></MemberProvider>;
 
 beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); });
 afterEach(() => { jest.useRealTimers(); setClient(null); });
@@ -48,6 +49,23 @@ describe('member', () => {
     await mount('member', asMember(<GymScreen />), 'Change password');
     await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
     expect(mockNavigate).toHaveBeenCalledWith('/delete-account');
+  });
+
+  test('once a request is waiting the Gym tab’s button is greyed out and says so, so a second one cannot be sent; it is back once the owner ignores it', async () => {
+    const qc = await mount('member', asMember(<GymScreen />), 'Change password');
+    expect(screen.getByRole('button', { name: 'Delete account' }).props.accessibilityState.disabled).toBeFalsy();
+    await getClient().from('fq_deletion_requests').insert({ profile_id: await myId(), gym_id: 'g', role: 'member' });
+    await reload(qc);
+    const waiting = await screen.findByRole('button', { name: 'Deletion requested' });
+    expect(waiting.props.accessibilityState.disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Delete account' })).toBeNull();
+    expect(screen.getByText(/You asked on 6 Dec 2026\. It is waiting for your gym owner/)).toBeTruthy();
+    await fireEvent.press(waiting);
+    expect(mockNavigate).not.toHaveBeenCalled();                                     // pressing it does nothing
+    await getClient().from('fq_deletion_requests').update({ status: 'ignored' });
+    await reload(qc);
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeTruthy();   // ignored: they may ask again
+    expect(screen.queryByRole('button', { name: 'Deletion requested' })).toBeNull();
   });
 
   test('the page warns it cannot be undone, needs the consent tick, then sends the request and says it is waiting for approval', async () => {

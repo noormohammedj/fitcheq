@@ -38,7 +38,7 @@ describe('Members list', () => {
     expect(screen.getAllByText(/Deletion requested/)).toHaveLength(1);              // only the member who asked
     await getClient().from('fq_deletion_requests').update({ requested_at: new Date(2026, 10, 28, 10).toISOString() });
     await reload(qc);
-    expect(await screen.findByText('Deletion requested · 8 days ago · overdue')).toBeTruthy();
+    expect(await screen.findByText('Overdue request · 8 days ago')).toBeTruthy();   // once the 7 days promised have passed, in a darker red
   });
 
   test('a request that was ignored is no longer marked', async () => {

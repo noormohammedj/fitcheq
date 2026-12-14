@@ -9,7 +9,7 @@ import { SessionProvider, useSession } from './Session';
 
 const mockLinks = { preview: null as string | null, as: null as string | null };
 const mockClearHash = jest.fn();
-jest.mock('@/lib/links', () => ({ previewFromLocation: () => mockLinks.preview, asFromLocation: () => mockLinks.as, clearHash: () => mockClearHash() }));
+jest.mock('@/lib/links', () => ({ previewFromLocation: () => mockLinks.preview, sampleRequestsFromLocation: () => false, asFromLocation: () => mockLinks.as, clearHash: () => mockClearHash() }));
 
 const USER = { id: 'u1', email: '9876543210@login.fitcheq.inraasolution.com' };
 const PROFILE = { id: 'u1', gym_id: 'g1', full_name: 'Test Owner', phone: '9876543210', role: 'admin', active: true };

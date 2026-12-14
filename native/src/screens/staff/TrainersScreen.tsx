@@ -45,7 +45,7 @@ export default function TrainersScreen() {
                 {list.map((x) => {
                   const { p, t } = x, asked = P.requests[p.id];
                   return (
-                    <View key={p.id} style={[{ minWidth: 0, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 16, gap: 8, opacity: p.active ? 1 : 0.5 }, asked && { borderColor: colors.no, backgroundColor: colors.noSoft }]}>
+                    <View key={p.id} style={[{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 16, gap: 8, opacity: p.active ? 1 : 0.5 }, asked && { borderColor: colors.no, backgroundColor: colors.noTint }]}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                         <Avatar text={initials(p.full_name)} />
                         <View style={{ flex: 1, minWidth: 0 }}>
@@ -53,7 +53,6 @@ export default function TrainersScreen() {
                           <T size={12.5} muted>{(t.speciality || 'Trainer') + (p.active ? '' : ' · login off')}</T>
                         </View>
                       </View>
-                      {asked ? <DeletionPill r={asked} /> : null}
                       <View style={{ gap: 4 }}>
                         <Detail label="Mobile">{p.phone}</Detail>
                         {t.experience_years != null ? <Detail label="Experience">{t.experience_years + ' yrs'}</Detail> : null}
@@ -61,11 +60,12 @@ export default function TrainersScreen() {
                         {t.slots ? <Detail label="Floor hours">{t.slots}</Detail> : null}
                         <Detail label="Clients">{String(P.members.filter((m) => m.trainer_id === p.id).length)}</Detail>
                       </View>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {/* the request, if any, sits below the details so the details line up from card to card; the four buttons are the same on every card */}
+                      {asked ? <View style={{ gap: 8, alignItems: 'flex-start', marginTop: 'auto' }}><DeletionPill r={asked} /><Button small label="Ignore request" onPress={() => setOpen({ kind: 'ignore', x })} /></View> : null}
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: asked ? 0 : 'auto', paddingTop: 4 }}>
                         <Button small label="Edit" onPress={() => setOpen({ kind: 'edit', x })} />
                         <Button small label="Reset password" onPress={() => setOpen({ kind: 'reset', x })} />
                         <Button small label={p.active ? 'Switch off login' : 'Switch on login'} busy={switching === p.id} onPress={() => { void toggleLogin(x); }} />
-                        {asked ? <Button small label="Ignore request" onPress={() => setOpen({ kind: 'ignore', x })} /> : null}
                         <Button small kind="danger" label="Remove" onPress={() => setOpen({ kind: 'remove', x })} />
                       </View>
                     </View>
