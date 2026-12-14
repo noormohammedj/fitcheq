@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { colors, breakpoints, fw } from '@/theme/tokens';
 import { Icon } from './Icon';
+import { SheetToast } from './Toast';
 import { T } from './primitives';
 
 export function Sheet({ title, onClose, children, visible = true }: { title?: string; onClose: () => void; children: ReactNode; visible?: boolean }) {
@@ -13,12 +14,13 @@ export function Sheet({ title, onClose, children, visible = true }: { title?: st
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.wrap, wide && s.wrapWide]}>
         <Pressable accessibilityLabel="Close" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View accessibilityViewIsModal style={[s.sheet, wide && s.sheetWide]}>
+        <View testID="sheet" accessibilityViewIsModal style={[s.sheet, wide && s.sheetWide]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.x} hitSlop={8}><Icon name="x" size={18} /></Pressable>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 22, paddingBottom: 26 }}>
             {title ? <T size={20} weight={700} style={{ marginRight: 40, marginBottom: 8, fontFamily: fw[700] }}>{title}</T> : null}
             {children}
           </ScrollView>
+          <SheetToast open={visible} />
         </View>
       </KeyboardAvoidingView>
     </Modal>
