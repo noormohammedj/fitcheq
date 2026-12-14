@@ -135,7 +135,7 @@ describe('Toast and dialogs', () => {
     );
   }
   const mount = (nested?: boolean) => render(<SafeAreaProvider initialMetrics={frame}><ToastProvider><Host nested={nested} /></ToastProvider></SafeAreaProvider>);
-  const modals = () => screen.queryAllByTestId('sheet');                            // one per open dialog (each is its own layer above the page)
+  const modals = () => screen.queryAllByTestId('sheet');                            // one per open dialog: its own layer above the page
 
   test('a message raised while a dialog is open is shown inside that dialog, once', async () => {
     await mount();
