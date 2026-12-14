@@ -1,6 +1,6 @@
 // A short message that fades in above the bottom tabs: 2.2 s for good news, 4.2 s for errors (same timings as the web app).
-// While a dialog (Sheet) is open the message is drawn inside the dialog instead: a dialog is a layer of its own on top of the page, so a message
-// drawn in the page would be hidden behind its dimmed overlay (FIT-149). Only one of the two is ever shown.
+// While a dialog (Sheet) is open the message is drawn in the dialog's layer instead, in the same place on the screen: a dialog is a layer of its own
+// on top of the page, so a message drawn in the page would be hidden behind its dimmed overlay (FIT-149). Only one of the two is ever shown.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,20 +49,23 @@ function ToastBubble({ t, wrap }: { t: Shown; wrap: StyleProp<ViewStyle> }) {
   );
 }
 
-// Drawn by a dialog, inside the dialog's own card: shows the message there for as long as the dialog is open, and hides the page's own meanwhile.
+// Drawn by a dialog, in the dialog's own layer and in the usual place: shows the message there for as long as the dialog is open, and hides the page's own meanwhile.
 // With one dialog on top of another, only the top one draws it.
 export function SheetToast({ open }: { open: boolean }) {
   const layer = useContext(LayerCtx), join = layer?.join;
   const [id] = useState(() => layer?.newId() ?? 0);
   useEffect(() => (open && join ? join(id) : undefined), [open, join, id]);
   if (!open || !layer?.shown || layer.top !== id) return null;
-  return <ToastBubble t={layer.shown} wrap={s.inSheet} />;
+  return <InDialog t={layer.shown} />;
+}
+
+function InDialog({ t }: { t: Shown }) {
+  const insets = useSafeAreaInsets();   // read only when a message is drawn
+  return <ToastBubble t={t} wrap={[s.wrap, { bottom: 86 + insets.bottom }]} />;
 }
 
 const s = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 100 },
-  // over the top of the dialog's card, clear of its close button
-  inSheet: { position: 'absolute', top: 12, left: 14, right: 56, alignItems: 'center', zIndex: 3 },
   toast: { backgroundColor: 'rgba(22,22,22,0.94)', paddingVertical: 11, paddingHorizontal: 18, borderRadius: 99, maxWidth: '90%' },
   text: { color: '#fff', fontFamily: fw[600], fontSize: 14 },
 });
