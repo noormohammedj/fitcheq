@@ -1,7 +1,7 @@
 // Ported from tests/logic.test.mjs: the same cases and expected values, run against the TypeScript port of js/core.js.
 // The clock is fixed to Sunday 6 December 2026, 10:00 so dates never drift.
 import { addDays, dayIdx, fmt, key, monday, parse, today } from './dates';
-import { MEALS, initials, inr, isTrialPhone, kg, num, phone10, waLink } from './format';
+import { MEALS, initials, inr, isTrialPhone, kg, num, phone10, phoneDisplay, telLink, waLink } from './format';
 import { bmiOf, goalStats, idealOf } from './body';
 import { dayHours, hoursSummary, openState, schedOf, t12, type DaySchedule, type Schedule } from './hours';
 import { consistency, paidState } from './consistency';
@@ -46,6 +46,12 @@ describe('formatting', () => {
     expect(isTrialPhone('9000000101')).toBe(true); expect(isTrialPhone(9000000104)).toBe(true);
   });
 
+  test('phoneDisplay shows every stored form the same way, telLink dials it with +91', () => {
+    expect(phoneDisplay('9000000011')).toBe('+91 90000 00011');
+    expect(phoneDisplay('+91 90000 00001')).toBe('+91 90000 00001');
+    expect(phoneDisplay('')).toBe('');
+    expect(telLink('+91 90000 00001')).toBe('tel:+919000000001');
+  });
   test('waLink builds a wa.me link with an encoded message', () => {
     expect(waLink('98765 43210', 'Hi there & welcome')).toBe('https://wa.me/919876543210?text=Hi%20there%20%26%20welcome');
   });

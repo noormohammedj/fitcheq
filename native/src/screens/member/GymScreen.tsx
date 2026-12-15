@@ -10,7 +10,7 @@ import { Avatar, Button, Group, Pill, Row, Section, T } from '@/ui/primitives';
 import { useSession } from '@/session/Session';
 import { useMember } from './MemberContext';
 import { DeleteAccountButton } from '../DeleteAccountButton';
-import { EventsSection, FacilitiesSection, HoursSection, InfoRow, MessagesSection } from '../gymSections';
+import { EventsSection, FacilitiesSection, HoursSection, InfoRow, MessagesSection, PhoneRow } from '../gymSections';
 import { Cols, Page } from './Page';
 
 export function GymScreen() {
@@ -26,7 +26,7 @@ export function GymScreen() {
       {sc ? <HoursSection sc={sc} /> : null}
       <Group style={{ marginTop: sc ? 2 : 0 }}>
         {g.address ? k('Address', g.address, true) : null}
-        {g.phone ? k('Phone', g.phone, !g.address) : null}
+        {g.phone ? <PhoneRow phone={g.phone} first={!g.address} /> : null}
         <Row first={!g.address && !g.phone}><T muted style={{ flex: 1 }}>Membership</T><Pill tone={p.cls}>{p.label}</Pill></Row>
         {S.m.plan_name ? k('Plan', S.m.plan_name + (S.m.fee_paise ? ' · ' + inr(S.m.fee_paise) : '')) : null}
       </Group>
@@ -59,7 +59,7 @@ export function GymScreen() {
             </Row>
             {c.fq_trainers?.slots ? k('On the floor', c.fq_trainers.slots) : null}
             {c.fq_trainers?.certifications ? k('Certified', c.fq_trainers.certifications) : null}
-            {k('Phone', c.phone)}
+            {c.phone ? <PhoneRow phone={c.phone} whatsapp /> : null}
           </Group>
         </>
       ) : null}

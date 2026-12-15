@@ -13,7 +13,7 @@ import { colors } from '@/theme/tokens';
 import { Button, Group, Section, T } from '@/ui/primitives';
 import { Chevron, Kpis } from '@/ui/staff';
 import { DeleteAccountButton } from '../DeleteAccountButton';
-import { EventsSection, FacilitiesSection, HoursSection, InfoRow, MessagesSection } from '../gymSections';
+import { EventsSection, FacilitiesSection, HoursSection, InfoRow, MessagesSection, PhoneRow } from '../gymSections';
 import { Cols } from '../member/Page';
 import { clientTiles } from './clientSummary';
 import { Loaded, StaffPage } from './StaffPage';
@@ -38,7 +38,7 @@ export default function GymTabScreen() {
               {g.address || g.phone ? (
                 <Group style={{ marginTop: sc ? 2 : 0 }}>
                   {g.address ? <InfoRow label="Address" value={g.address} first /> : null}
-                  {g.phone ? <InfoRow label="Phone" value={g.phone} first={!g.address} /> : null}
+                  {g.phone ? <PhoneRow phone={g.phone} first={!g.address} /> : null}
                 </Group>
               ) : null}
               <Section title="Members summary" />
