@@ -24,6 +24,14 @@ describe('MonthGlance', () => {
     expect(screen.getByText('No meals were marked as skipped this month.')).toBeTruthy();
     expect(screen.getByLabelText('Workouts done: —')).toBeTruthy(); expect(screen.getByLabelText('Meals had: —')).toBeTruthy();
   });
+  test('while the month loads it says so, not that the month has not started', async () => {
+    await render(<MonthGlance g={undefined} title="December 2026 at a glance" />);
+    expect(screen.getByText('Loading…')).toBeTruthy(); expect(screen.queryByText('This month has not started yet.')).toBeNull();
+  });
+  test('a month that cannot be loaded says so', async () => {
+    await render(<MonthGlance g={undefined} failed title="December 2026 at a glance" />);
+    expect(screen.getByText('Can’t load this month right now.')).toBeTruthy();
+  });
   test('a month that has not started says so', async () => {
     await render(<MonthGlance g={null} title="January 2027 at a glance" />);
     expect(screen.getByText('This month has not started yet.')).toBeTruthy();
