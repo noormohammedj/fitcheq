@@ -27,10 +27,20 @@ const show = (role: 'owner' | 'trainer', name = 'Arjun Mehta', width = 1280) => 
 const tab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
 
 describe('the header', () => {
+  test('FIT-132: the member’s number calls and has a WhatsApp icon', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await show('owner');
+    await fireEvent.press(screen.getByRole('link', { name: 'Call +91 90000 00101' }));
+    expect(open).toHaveBeenCalledWith('tel:+919000000101');
+    await fireEvent.press(screen.getByRole('link', { name: 'WhatsApp' }));
+    expect(open).toHaveBeenLastCalledWith('https://wa.me/919000000101?text=');
+    open.mockRestore();
+  });
   test('names the member, with their phone, diet, goal, trainer and how recently they came', async () => {
     await show('owner');
     expect(screen.getByText('Arjun Mehta')).toBeTruthy();
-    expect(screen.getByText('9000000101 · Non-veg · Lose weight · trainer Priya Raman')).toBeTruthy();
+    expect(screen.getByText('+91 90000 00101')).toBeTruthy();
+    expect(screen.getByText('· Non-veg · Lose weight · trainer Priya Raman')).toBeTruthy();
     expect(screen.getByText('Not seen 2 days')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'WhatsApp reminder' })).toBeTruthy();
   });

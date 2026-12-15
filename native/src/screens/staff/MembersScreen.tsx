@@ -11,6 +11,7 @@ import { kg } from '@/lib/format';
 import { Field } from '@/ui/Field';
 import { MemberSheet } from '@/sheets/MemberSheet';
 import { Button, Pill, T } from '@/ui/primitives';
+import { PhoneNumber, WhatsAppButton } from '@/ui/PhoneActions';
 import { Chevron, DataTable, type Col } from '@/ui/staff';
 import { DeletionPill } from './DeletionRequest';
 import { Loaded, StaffPage } from './StaffPage';
@@ -32,7 +33,11 @@ export default function MembersScreen() {
         const cols: Col<Person>[] = [
           { head: 'Member', flex: 2.2, render: (m) => (
             <View>
-              <T weight={700}>{m.p.full_name}</T><T size={12.5} muted>{m.p.phone + ' · ' + trainerName(P, m.trainer_id) + ' · ' + (m.diet_type === 'veg' ? 'Veg' : 'Non-veg')}</T>
+              <T weight={700}>{m.p.full_name}</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                <PhoneNumber phone={m.p.phone} size={12.5} /><WhatsAppButton phone={m.p.phone} size={24} />
+                <T size={12.5} muted>{' · ' + trainerName(P, m.trainer_id) + ' · ' + (m.diet_type === 'veg' ? 'Veg' : 'Non-veg')}</T>
+              </View>
               {P.requests[m.profile_id] ? <View style={{ marginTop: 4 }}><DeletionPill r={P.requests[m.profile_id]} /></View> : null}
             </View>
           ) },

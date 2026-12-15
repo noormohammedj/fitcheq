@@ -24,10 +24,10 @@ describe('Trainers', () => {
   test('one card per trainer with the details the old page shows', async () => {
     await open();
     const k = within(card('Karthik Selvam'));
-    for (const t of ['Strength and muscle gain', '9000000012', '6 yrs', 'NSCA-CPT', '7–11 am, 6–9 pm']) expect(k.getByText(t)).toBeTruthy();
+    for (const t of ['Strength and muscle gain', '+91 90000 00012', '6 yrs', 'NSCA-CPT', '7–11 am, 6–9 pm']) expect(k.getByText(t)).toBeTruthy();
     expect(within(k.getByText('Clients').parent!).getByText('2')).toBeTruthy();
     const p = within(card('Priya Raman'));
-    for (const t of ['Fat loss and nutrition', '9000000011', '8 yrs', 'ACE CPT, Precision Nutrition L1', '6–10 am, 5–8 pm']) expect(p.getByText(t)).toBeTruthy();
+    for (const t of ['Fat loss and nutrition', '+91 90000 00011', '8 yrs', 'ACE CPT, Precision Nutrition L1', '6–10 am, 5–8 pm']) expect(p.getByText(t)).toBeTruthy();
     expect(within(p.getByText('Clients').parent!).getByText('3')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Reset password' })).toHaveLength(2);
@@ -64,7 +64,7 @@ describe('Trainers', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await toastShows('Saved');
     await waitFor(() => expect(screen.getByText('Karthik S')).toBeTruthy());
-    expect(screen.getByText('9000000099')).toBeTruthy();
+    expect(screen.getByText('+91 90000 00099')).toBeTruthy();
   });
 
   test('Add trainer checks the name, the number, the password and the experience first', async () => {

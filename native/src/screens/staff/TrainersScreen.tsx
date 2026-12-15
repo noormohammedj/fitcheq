@@ -12,6 +12,7 @@ import { TrainerSheet } from '@/sheets/TrainerSheet';
 import { colors } from '@/theme/tokens';
 import { useToast } from '@/ui/Toast';
 import { Avatar, Button, Empty, T } from '@/ui/primitives';
+import { PhoneNumber, WhatsAppButton } from '@/ui/PhoneActions';
 import { AutoGrid } from '@/ui/staff';
 import { DeletionPill } from './DeletionRequest';
 import { Loaded, StaffPage } from './StaffPage';
@@ -55,7 +56,10 @@ export default function TrainersScreen() {
                         </View>
                       </View>
                       <View style={{ gap: 4 }}>
-                        <Detail label="Mobile">{p.phone}</Detail>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                          <T size={13.5} muted>Mobile</T>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><WhatsAppButton phone={p.phone} size={28} /><PhoneNumber phone={p.phone} size={13.5} /></View>
+                        </View>
                         {t.experience_years != null ? <Detail label="Experience">{t.experience_years + ' yrs'}</Detail> : null}
                         {t.certifications ? <Detail label="Certified">{t.certifications}</Detail> : null}
                         {t.slots ? <Detail label="Floor hours">{t.slots}</Detail> : null}
