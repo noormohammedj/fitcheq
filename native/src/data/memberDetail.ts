@@ -46,4 +46,17 @@ export async function createMember(input: { full_name: string; phone: string; pa
   return r.id;
 }
 export interface BodyInput { height_cm: number | null; goal: 'lose' | 'gain' | 'fit'; start_weight: number | null; target_weight: number | null; ideal_weight: number | null; diet_type: 'veg' | 'nonveg' }
-export const saveBody = (userId: string, b: BodyInput) => q(getClient().from('fq_members').update(b).eq('profile_id', userId));
+export async function saveBody(userId: string, body: BodyInput, isAdmin = true, trainerId?: string) {
+  const sb = getClient();
+  const { height_cm, goal, start_weight, target_weight, ideal_weight, diet_type } = body;
+  const fields = { height_cm, goal, start_weight, target_weight, ideal_weight, diet_type };
+  if (!isAdmin) {
+    try {
+      return await q(sb.rpc('fq_trainer_save_body', { p_id: userId, p_body: fields }));
+    } catch (error) {
+      if (!error || typeof error !== 'object' || !('code' in error) || error.code !== 'PGRST202' || !trainerId) throw error;
+    }
+  }
+  const update = sb.from('fq_members').update(fields).eq('profile_id', userId);
+  return q(isAdmin ? update : update.eq('trainer_id', trainerId!));
+}

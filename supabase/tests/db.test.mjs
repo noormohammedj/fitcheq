@@ -29,7 +29,7 @@ async function seed() {
   await db.query(`insert into fq_gyms(id, name) values ($1, 'FitFirm'), ($2, 'Other gym')`, [G1, G2]);
   await db.query(`insert into fq_profiles(id, gym_id, role, full_name, phone) values
     ($1,$6,'admin','Owner','1'), ($2,$6,'trainer','Coach','2'), ($3,$6,'member','Ravi','3'), ($4,$6,'member','Sita','4'), ($5,$7,'admin','Other','5')`, [U.a, U.t, U.m, U.m2, U.x, G1, G2]);
-  await db.query(`insert into fq_members(profile_id, gym_id, trainer_id, start_weight, current_weight, target_weight, fee_paise) values ($1,$3,$4,90,90,80,250000), ($2,$3,$4,70,70,62,250000)`, [U.m, U.m2, G1, U.t]);
+  await db.query(`insert into fq_members(profile_id, gym_id, trainer_id, start_weight, current_weight, target_weight, fee_paise) values ($1,$3,$4,90,90,80,250000), ($2,$3,null,70,70,62,250000)`, [U.m, U.m2, G1, U.t]);
 }
 async function as(who, q, p = []) {
   await db.exec('reset role');
@@ -42,7 +42,9 @@ async function checks() {
   await seed();
   ok((await db.query(`select has_table_privilege('anon', 'public.profiles', 'select') as x`)).rows[0].x === true, 'another app\u2019s table keeps its grants');
   ok((await as('m', 'select * from fq_members')).rows.length === 1, 'member sees only their own member row');
-  ok((await as('t', 'select * from fq_members')).rows.length === 2, 'trainer sees all fq_members of the gym');
+  ok((await as('t', 'select * from fq_members')).rows.length === 0, 'trainer cannot read raw membership fees');
+  const roster = (await as('t', 'select * from fq_trainer_members()')).rows;
+  ok(roster.length === 1 && roster[0].profile_id === U.m && roster.every((m) => ['fee_paise', 'fee_plan_id', 'plan_name', 'paid_until'].every((field) => !(field in m))), 'trainer sees only assigned members without fee fields');
   ok((await as('x', 'select * from fq_members')).rows.length === 0, 'admin of another gym sees no fq_members');
   ok((await as('m', `update fq_members set paid_until = '2030-01-01'`)).rows !== undefined && (await as('a', `select paid_until from fq_members where profile_id = $1`, [U.m])).rows[0].paid_until === null, 'member cannot mark themselves paid');
   ok(!(await as('m', `select fq_update_my_goal('nonveg', 78)`)).error, 'member can set diet type and target');
@@ -67,7 +69,9 @@ async function checks() {
   ok(!(await as('m', `select fq_mark_my_workout($1, 'done')`, [wa.rows[0].id])).error, 'member marks own workout done');
   ok(!!(await as('m2', `select fq_mark_my_workout($1, 'done')`, [wa.rows[0].id])).error, 'another member cannot mark it');
   ok(!!(await as('m', `update fq_workout_assignments set title = 'x'`)).rows && (await as('t', `select title from fq_workout_assignments`)).rows[0].title === 'Legs', 'member cannot rename a workout');
-  ok(!(await as('t', `insert into fq_notices(gym_id, member_id, kind, title) values ($1,$2,'payment','Fee due')`, [G1, U.m])).error, 'staff sends a payment reminder');
+  ok(!(await as('a', `insert into fq_notices(gym_id, member_id, kind, title) values ($1,$2,'payment','Fee due')`, [G1, U.m])).error, 'owner sends a payment reminder');
+  ok((await as('t', 'select * from fq_payments')).rows.length === 0, 'trainer cannot read payments');
+  ok((await as('t', "select * from fq_notices where kind = 'payment'")).rows.length === 0, 'trainer cannot read payment notices');
   ok((await as('m2', 'select * from fq_notices')).rows.length === 0, 'reminder is private to its member');
   ok(!!(await as('t', `insert into fq_events(gym_id, title, starts_on) values ($1,'Zumba','2026-12-01')`, [G1])).error, 'trainer cannot create fq_events');
   ok(!(await as('a', `insert into fq_events(gym_id, title, starts_on) values ($1,'Zumba','2026-12-01')`, [G1])).error, 'admin creates fq_events');
@@ -84,6 +88,7 @@ async function checks() {
   ok(!fp.error, 'owner adds a fee plan');
   ok(!!(await as('t', `insert into fq_fee_plans(gym_id, name, months, fee_paise) values ($1, 'Cheap', 1, 100)`, [G1])).error, 'trainer cannot add a fee plan');
   ok(!!(await as('a', `insert into fq_fee_plans(gym_id, name, months, fee_paise) values ($1, 'Bad', 0, 100)`, [G1])).error, 'fee plan needs at least one month');
+  ok((await as('t', 'select * from fq_fee_plans')).rows.length === 0, 'trainer cannot read fee plans');
   ok((await as('m', 'select * from fq_fee_plans')).rows.length === 1, 'member sees the gym’s fee plans');
   ok((await as('x', 'select * from fq_fee_plans')).rows.length === 0, 'other gym cannot see the fee plans');
   ok(!(await as('a', `update fq_members set fee_plan_id = $1, plan_name = 'Quarterly', fee_paise = 750000 where profile_id = $2`, [fp.rows[0].id, U.m])).error, 'owner puts a member on a fee plan');
@@ -115,10 +120,10 @@ async function checks() {
   ok(!w3.error && w3.rows.length === 3, 'trainer plans workouts for the next 3 days');
   ok(!(await as('t', `update fq_workout_assignments set title = 'Pull', exercises = '[{"name":"Row","sets":"4 x 10"}]' where id = $1`, [w3.rows[0].id])).error, 'trainer changes a planned workout');
   ok(!(await as('m', `select fq_mark_my_workout($1, 'skipped')`, [w3.rows[1].id])).error, 'member marks a workout skipped');
-  ok(!(await as('t', `update fq_members set ideal_weight = 72.5, target_weight = 76 where profile_id = $1`, [U.m])).error, 'trainer sets ideal and target weight');
+  ok(!(await as('t', `select fq_trainer_save_body($1, '{"ideal_weight":72.5,"target_weight":76,"goal":"lose","diet_type":"nonveg","start_weight":90}')`, [U.m])).error, 'trainer sets ideal and target weight');
   const mrow = (await as('m', 'select current_weight, ideal_weight, target_weight from fq_members')).rows[0];
   ok(Number(mrow.ideal_weight) === 72.5 && Number(mrow.target_weight) === 76 && Number(mrow.current_weight) === 88.4, 'member sees current, ideal and target weight');
-  ok(!!(await as('t', `update fq_members set ideal_weight = 5 where profile_id = $1`, [U.m])).error, 'ideal weight must be realistic');
+  ok(!!(await as('t', `select fq_trainer_save_body($1, '{"ideal_weight":5,"goal":"lose","diet_type":"nonveg","start_weight":90}')`, [U.m])).error, 'ideal weight must be realistic');
   ok(!(await as('m', `select fq_update_my_goal('veg', 75, 'lose', 175)`)).error && (await as('m', 'select height_cm from fq_members')).rows[0].height_cm === 175, 'member sets their height');
   ok(!!(await as('m', `select fq_update_my_goal('veg', 75, 'lose', 40)`)).error, 'height must be realistic');
   ok(!(await as('t', `insert into fq_notices(gym_id, member_id, kind, title) values ($1,$2,'attendance','We missed you')`, [G1, U.m])).error, 'trainer records a missed-you reminder');
@@ -237,7 +242,7 @@ async function extraChecks() {
 
   // profiles and roles
   ok(((await as('m', 'select full_name from fq_profiles')).rows.map((r) => r.full_name).sort().join()) === 'Coach Ravi,Owner,Ravi', 'member sees only themselves and staff');
-  ok((await as('t', 'select * from fq_profiles')).rows.length === 4 && (await as('x', 'select * from fq_profiles')).rows.length === 1, 'staff see their gym’s people; another gym sees only its own');
+  ok((await as('t', 'select * from fq_profiles')).rows.length === 3 && (await as('x', 'select * from fq_profiles')).rows.length === 1, 'staff see their gym’s people; another gym sees only its own');
   ok(((await as('m', `insert into fq_profiles(id, gym_id, role, full_name, phone) values (gen_random_uuid(), $1, 'admin', 'Sneaky', '99')`, [G1])).error || '').match(/row-level security|permission denied/), 'a signed-in user cannot create profiles');
   await as('m', `update fq_profiles set role = 'admin' where id = $1`, [U.m]);
   ok((await sa(`select role from fq_profiles where id = $1`, [U.m])).rows[0].role === 'member', 'member cannot promote themselves');
@@ -246,8 +251,12 @@ async function extraChecks() {
   ok((await sa(`select name from fq_gyms where id = $1`, [G1])).rows[0].name === 'FitFirm', 'another gym’s owner cannot rename this gym');
 
   // CURRENT BEHAVIOR: gaps in the rules, pinned so a fix is deliberate
-  ok(!(await as('t', `update fq_members set fee_paise = 1, paid_until = '2099-01-01' where profile_id = $1`, [U.m2])).error
-    && iso((await sa(`select paid_until from fq_members where profile_id = $1`, [U.m2])).rows[0].paid_until) === '2099-01-01', 'CURRENT BEHAVIOR: a trainer can change a member’s fee and paid_until');
+  await as('t', `update fq_members set fee_paise = 1, paid_until = '2099-01-01' where profile_id = $1`, [U.m2]);
+  ok((await sa('select fee_paise, paid_until from fq_members where profile_id = $1', [U.m2])).rows.every((m) => Number(m.fee_paise) === 250000 && m.paid_until === null), 'trainer cannot change fees');
+  await sa('insert into fq_trainers(profile_id, gym_id) values ($1,$2) on conflict do nothing', [U.t, G1]);
+  await sa('insert into fq_trainer_salaries(profile_id, salary_paise) values ($1,2500000)', [U.t]);
+  ok((await as('a', 'select * from fq_trainer_salaries')).rows.length === 1, 'owner can read the gym salary');
+  ok((await as('t', 'select * from fq_trainer_salaries')).rows.length === 0, 'trainer cannot read salaries');
   const tid = '00000000-0000-0000-0000-0000000000e1';
   await sa(`insert into auth.users values ($1, 'trial@x')`, [tid]);
   await sa(`insert into fq_profiles(id, gym_id, role, full_name, phone) values ($1, $2, 'trainer', 'Trial Trainer', '9000000011')`, [tid, G1]);
@@ -261,9 +270,25 @@ async function extraChecks() {
   ok(!(await as('a', `update fq_profiles set full_name = 'Trial Coach' where id = $1`, [tid])).error, 'the owner can still correct a name');
   ok(!!(await as('a', `insert into fq_profiles(id, gym_id, role, full_name, phone) values (gen_random_uuid(), $1, 'member', 'X', '9111111111')`, [G1])).error
     && !!(await as('a', `delete from fq_profiles where id = $1`, [tid])).error, 'the owner cannot create or delete a profile straight on the table either');
-  ok(!(await as('x', `insert into fq_payments(gym_id, member_id, amount_paise, period_until) values ($1,$2,100,'2098-01-01')`, [G2, U.m])).error
-    && iso((await sa(`select paid_until from fq_members where profile_id = $1`, [U.m])).rows[0].paid_until) === '2098-01-01', 'CURRENT BEHAVIOR: another gym’s owner can attach a payment to this gym’s member and change their paid_until');
-  ok(!(await wt('x', 30, 51, U.m, G2)).error && (await cur()) === 51, 'CURRENT BEHAVIOR: another gym’s owner can log a weight for this gym’s member and change their current weight');
+  ok(!!(await as('x', `insert into fq_payments(gym_id, member_id, amount_paise, period_until) values ($1,$2,100,'2098-01-01')`, [G2, U.m])).error
+    && iso((await sa(`select paid_until from fq_members where profile_id = $1`, [U.m])).rows[0].paid_until) === '2027-03-31', 'another gym cannot record a payment for this member');
+  ok(!!(await wt('x', 30, 51, U.m, G2)).error && (await cur()) === 87, 'another gym cannot log this member’s weight');
+
+  // Give an unassigned member real records so denied reads cannot pass on empty data.
+  await sa(`insert into fq_member_meals(gym_id, member_id, on_date, meal, items) values ($1,$2,current_date,'lunch','Rice')`, [G1, U.m2]);
+  await sa(`insert into fq_workout_assignments(gym_id, member_id, on_date, title) values ($1,$2,current_date,'Cardio')`, [G1, U.m2]);
+  await wt('m2', 0, 70, U.m2);
+  await sa(`insert into fq_diet_logs(gym_id, member_id, on_date, meal, status) values ($1,$2,current_date,'lunch','done')`, [G1, U.m2]);
+  await sa(`insert into fq_notices(gym_id, member_id, kind, title) values ($1,$2,'attendance','Check in')`, [G1, U.m2]);
+  for (const table of ['fq_member_meals', 'fq_workout_assignments', 'fq_weight_logs', 'fq_diet_logs', 'fq_notices']) {
+    const read = (who) => as(who, `select * from ${table} where member_id = $1`, [U.m2]);
+    ok((await read('m2')).rows?.length === 1 && (await read('m')).rows?.length === 0 &&
+      (await read('t')).rows?.length === 0 && (await read('x')).rows?.length === 0,
+    `${table}: member reads their own row and other members, unassigned trainers and other gyms see none`);
+  }
+  ok((await as('t', 'select id from fq_profiles where id = $1', [U.m2])).rows.length === 0, 'trainer cannot see an unassigned member profile');
+  ok(!!(await wt('t', 30, 51, U.m2)).error, 'trainer cannot write an unassigned member’s history');
+  ok(!!(await as('t', "select fq_trainer_save_body($1, '{}')", [U.m2])).error, 'trainer cannot edit an unassigned member through the body function');
 
   // FIT-123: asking to have an account deleted (members and trainers); the owner ignores it or removes the login
   const req = (who, id = U[who], gym = G1, role = 'member') => as(who, `insert into fq_deletion_requests(profile_id, gym_id, role) values ($1,$2,$3)`, [id, gym, role]);
@@ -313,6 +338,18 @@ async function extraChecks() {
   await sa(`delete from auth.users where id = $1`, [ns[1]]);
   const left = await count(`select (select count(*) from fq_profiles where id = $1) + (select count(*) from fq_members where profile_id = $1) + (select count(*) from fq_weight_logs where member_id = $1) + (select count(*) from fq_diet_logs where member_id = $1) as n`, [ns[1]]);
   ok(Number(left) === 0, 'removing a member removes their profile, member row and logs');
+
+  const otherMember = '00000000-0000-0000-0000-0000000000f3';
+  await sa("insert into auth.users values ($1, 'other-member@x')", [otherMember]);
+  await sa("insert into fq_profiles(id, gym_id, role, full_name, phone) values ($1,$2,'member','Other member','64')", [otherMember, G2]);
+  await sa('insert into fq_members(profile_id, gym_id) values ($1,$2)', [otherMember, G2]);
+  await sa("insert into fq_notices(gym_id, member_id, kind, title) values ($1,$2,'general','Other gym notice')", [G2, otherMember]);
+  const otherRoster = await as('x', 'select profile_id from fq_members');
+  ok(otherRoster.rows?.length === 1 && otherRoster.rows[0].profile_id === otherMember, 'second gym owner sees their own roster only');
+  const otherNotices = await as('x', 'select title from fq_notices');
+  ok(otherNotices.rows?.length === 1 && otherNotices.rows[0].title === 'Other gym notice', 'second gym owner sees only their own notices');
+  ok((await as('a', 'select profile_id from fq_members where profile_id = $1', [otherMember])).rows.length === 0, 'first gym owner cannot read the second gym’s member');
+
 }
 
 await checks();

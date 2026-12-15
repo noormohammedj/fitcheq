@@ -202,13 +202,12 @@ describe('Client performance', () => {
     expect(screen.getByText('Weight, 30 days')).toBeTruthy(); expect(row('Rahul Nair').getByText('+1.3 kg')).toBeTruthy(); expect(row('Divya Krishnan').getByText('-2.2 kg')).toBeTruthy();
   });
 
-  test('a trainer sees only their own clients, and can switch to all members', async () => {
+  test('a trainer sees performance for assigned clients only', async () => {
     await open('trainer');
     expect(screen.getByText('Your clients · last 14 days')).toBeTruthy();
+    for (const label of ['Fees', 'Membership', 'Billing', 'Salaries']) expect(screen.queryByText(label)).toBeNull();
     expect(screen.queryByText('Rahul Nair')).toBeNull(); expect(screen.queryByRole('combobox', { name: 'Trainer' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show all members' }));
-    await waitFor(() => expect(screen.getByText('Rahul Nair')).toBeTruthy());
-    expect(screen.getByText('All members · last 14 days')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Show all members' })).toBeNull();
   });
 
   test('on a phone each member is a card with labelled values', async () => {

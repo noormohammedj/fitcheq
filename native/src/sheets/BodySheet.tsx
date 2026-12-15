@@ -5,7 +5,7 @@ import { saveBody } from '@/data/memberDetail';
 import type { Person } from '@/data/types';
 import { idealOf } from '@/lib/body';
 import { num } from '@/lib/format';
-import { useRefresh } from '@/screens/staff/StaffContext';
+import { useRefresh, useStaff } from '@/screens/staff/StaffContext';
 import { Field, SelectField, Two } from '@/ui/Field';
 import { Sheet } from '@/ui/Sheet';
 import { Button, T } from '@/ui/primitives';
@@ -14,6 +14,7 @@ import { DIETS, GOALS, outOfRange } from './MemberSheet';
 
 export function BodySheet({ member: m, onClose }: { member: Person; onClose: () => void }) {
   const { toast, fail } = useToast(), refresh = useRefresh();
+  const { isAdmin, me } = useStaff();
   const id = idealOf({ height_cm: m.height_cm });
   const [height, setHeight] = useState(String(m.height_cm ?? '')), [goal, setGoal] = useState<string>(m.goal), [start, setStart] = useState(String(m.start_weight ?? ''));
   const [target, setTarget] = useState(String(m.target_weight ?? '')), [ideal, setIdeal] = useState(String(m.ideal_weight ?? '')), [diet, setDiet] = useState<string>(m.diet_type), [busy, setBusy] = useState(false);
@@ -22,7 +23,7 @@ export function BodySheet({ member: m, onClose }: { member: Person; onClose: () 
     const bad = outOfRange({ height, start, target, ideal }); if (bad) return toast(bad, true);
     setBusy(true);
     try {
-      await saveBody(m.profile_id, { height_cm: num(height), goal: goal as 'lose' | 'gain' | 'fit', start_weight: num(start), target_weight: num(target), ideal_weight: num(ideal), diet_type: diet as 'veg' | 'nonveg' });
+      await saveBody(m.profile_id, { height_cm: num(height), goal: goal as 'lose' | 'gain' | 'fit', start_weight: num(start), target_weight: num(target), ideal_weight: num(ideal), diet_type: diet as 'veg' | 'nonveg' }, isAdmin, me.user.id);
       onClose(); toast('Saved'); await refresh();
     } catch (e) { fail(e); setBusy(false); }
   }

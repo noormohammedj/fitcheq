@@ -1,6 +1,8 @@
 // The sample-data client must behave like the one in js/mock.js: same data, same role views, same writes.
 import { createMockClient } from './mockClient';
 import { loadMe } from '@/auth/auth';
+import { loadPeople } from '@/data/staff';
+import { saveBody } from '@/data/memberDetail';
 import { setClient } from './supabase';
 
 afterEach(() => setClient(null));
@@ -98,4 +100,29 @@ test('FIT-123: sample deletion requests exist only when asked for, and only the 
   expect(rows.every((r: any) => r.status === 'pending')).toBe(true);
   expect(await asked('trainer', true)).toHaveLength(0);                           // a trainer sees only their own request
   expect(await asked('member', true)).toHaveLength(0);
+});
+
+test('trainer roster and body edits use non-financial fields before the database migration', async () => {
+  const client = createMockClient('owner'); // the old schema still allowed raw member reads
+  client.rpc = jest.fn().mockResolvedValue({ data: null, error: { code: 'PGRST202' } });
+  const members = await run(client.from('fq_members').select('*'));
+  const from = client.from;
+  const select = jest.fn((_columns: string) => ({ eq: (field: string, value: string) => ({ data: members.filter((m: Record<string, unknown>) => m[field] === value), error: null }) }));
+  client.from = jest.fn((table: string) => table === 'fq_members'
+    ? { select, update: (fields: Record<string, unknown>) => from(table).update(fields) }
+    : from(table));
+  setClient(client);
+
+  const trainerId = members[0].trainer_id;
+  const people = await loadPeople(false, trainerId);
+  expect(people.members).toHaveLength(members.filter((m: { trainer_id: string }) => m.trainer_id === trainerId).length);
+  expect(people.members.every((m) => m.fee_paise === null && m.paid_until === null && m.fee_plan_id === null && m.plan_name === null)).toBe(true);
+  expect(select.mock.calls[0][0]).not.toMatch(/\*|fee|paid_until|plan_name/);
+  expect(client.from).not.toHaveBeenCalledWith('fq_fee_plans');
+
+  const member = members[0];
+  await saveBody(member.profile_id, { ...member, height_cm: 180, fee_paise: 1 }, false, trainerId);
+  const updated = await run(from('fq_members').select('*').eq('profile_id', member.profile_id).single());
+  expect(updated.height_cm).toBe(180);
+  expect(updated.fee_paise).toBe(member.fee_paise);
 });

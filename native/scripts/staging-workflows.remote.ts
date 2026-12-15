@@ -67,7 +67,7 @@ const asNew = async (who: 't' | 'm', pass = PASS[who]) => {
 const back = (who: 't' | 'm') => { const s = sessions.get(who === 't' ? 'newT' : 'newM')!; setClient(s.sb); return { ...s, gym: s.me.profile.gym_id, uid: s.me.user.id }; };
 const monday0 = key(monday(today()));
 const wk = (who: { gymId: string; memberId: string; by: string }) => who;
-const detail = async (id: string, admin = false) => (await loadMemberDetail(await loadPeople(), id, admin))!;
+const detail = async (id: string, admin = false) => (await loadMemberDetail(await loadPeople(admin), id, admin))!;
 
 describe('1. owner creates the new trainer and member', () => {
   test('owner adds a trainer', async () => {
@@ -95,7 +95,7 @@ describe('1. owner creates the new trainer and member', () => {
 describe('2. trainer builds templates and assigns plans', () => {
   test('trainer sees the new member, and only sees the people of this gym', async () => {
     const t = back('t');
-    const P = await loadPeople();
+    const P = await loadPeople(false);
     expect(P.members.some((x) => x.profile_id === mid)).toBe(true);
     expect((await t.sb.from('fq_payments').select('id').eq('member_id', mid)).data ?? []).toBeDefined();
   });
@@ -233,14 +233,12 @@ describe('4. trainer sees the member’s progress and reacts', () => {
   test('trainer cannot see payments, change fees, or add or remove people', async () => {
     const t = back('t');
     expect(((await t.sb.from('fq_payments').select('id').eq('member_id', mid)).data ?? []).length).toBe(0);
-    // KNOWN GAP (reported): the database lets any staff member, trainers included, update every column of fq_members, fees and paid-until too.
-    // The app never offers it, so this records what happens today and puts the value back.
+    expect((await t.sb.from('fq_fee_plans').select('id')).data).toEqual([]);
+    expect((await t.sb.from('fq_trainer_salaries').select('profile_id')).data).toEqual([]);
     const o = await as('owner'), fee = (await o.sb.from('fq_members').select('fee_paise').eq('profile_id', mid).single()).data!.fee_paise;
-    back('t');
     await t.sb.from('fq_members').update({ fee_paise: 1 }).eq('profile_id', mid);
-    const changed = (await (await as('owner')).sb.from('fq_members').select('fee_paise').eq('profile_id', mid).single()).data!.fee_paise;
-    process.stdout.write('TRAINER CAN CHANGE FEES AT THE DATABASE LEVEL: ' + (changed === 1) + '\n');
-    await o.sb.from('fq_members').update({ fee_paise: fee }).eq('profile_id', mid);
+    const stored = (await o.sb.from('fq_members').select('fee_paise').eq('profile_id', mid).single()).data!.fee_paise;
+    expect(stored).toBe(fee);
     back('t');
     await expect(removeUser(mid)).rejects.toThrow();
     expect((await t.sb.from('fq_fee_plans').insert({ gym_id: t.gym, name: TAG, months: 1, fee_paise: 1 })).error).toBeTruthy();

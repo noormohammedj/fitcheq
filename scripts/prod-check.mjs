@@ -65,7 +65,7 @@ try {
   await q(trainerC.from('fq_member_meals').upsert({ gym_id: G, member_id: arj.id, on_date: D, meal: 'breakfast', items: 'Prod check oats, changed' }, { onConflict: 'member_id,on_date,meal' }));
   const wa = await q(trainerC.from('fq_workout_assignments').insert({ gym_id: G, member_id: arj.id, on_date: D, title: 'Prod check push', exercises: [{ name: 'Bench', sets: '3 x 8' }] }).select('id').single());
   await q(trainerC.from('fq_workout_assignments').update({ title: 'Prod check pull' }).eq('id', wa.id));
-  const ids = (await q(trainerC.from('fq_members').select('profile_id'))).map((r) => r.profile_id);
+  const ids = (await q(trainerC.rpc('fq_trainer_members').select('profile_id'))).map((r) => r.profile_id);
   const seen = await q(trainerC.from('fq_member_meals').select('member_id, on_date').in('member_id', ids).gte('on_date', D).lte('on_date', D));
   ok(seen.length === 2, 'trainer plans a member’s day (meals and workout) and changes it');
   const mm = await q(memberC.from('fq_member_meals').select('*').eq('member_id', arj.id).gte('on_date', D).lte('on_date', D));
@@ -78,7 +78,7 @@ try {
   ok(tl[0].status === 'skipped' && tw.status === 'done', 'trainer sees the member’s skipped meal and done workout');
   const before = await q(memberC.from('fq_members').select('height_cm, target_weight, diet_type, goal').eq('profile_id', arj.id).single());
   await q(memberC.rpc('fq_update_my_goal', { p_diet_type: before.diet_type, p_target_weight: 79.5, p_goal: before.goal, p_height_cm: 177 }));
-  const after = await q(trainerC.from('fq_members').select('height_cm, target_weight').eq('profile_id', arj.id).single());
+  const after = await q(trainerC.rpc('fq_trainer_members').select('height_cm, target_weight').eq('profile_id', arj.id).single());
   ok(after.height_cm === 177 && Number(after.target_weight) === 79.5, 'member’s height and target reach the trainer');
   await q(memberC.rpc('fq_update_my_goal', { p_diet_type: before.diet_type, p_target_weight: before.target_weight, p_goal: before.goal, p_height_cm: before.height_cm }));
   ok((await q(memberC.from('fq_fee_plans').select('*').eq('active', true))).length >= 1, 'member reads the gym’s fee plans');

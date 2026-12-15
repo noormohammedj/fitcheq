@@ -459,6 +459,10 @@
       ],
       "policies": [
         {
+          "cmd": "*",
+          "name": "fq_member_scope"
+        },
+        {
           "cmd": "d",
           "name": "fq_notices_admin_delete"
         },
@@ -590,6 +594,10 @@
         }
       ],
       "policies": [
+        {
+          "cmd": "*",
+          "name": "fq_member_scope"
+        },
         {
           "cmd": "a",
           "name": "fq_payments_admin"
@@ -990,6 +998,10 @@
         {
           "cmd": "*",
           "name": "fq_dl_write"
+        },
+        {
+          "cmd": "*",
+          "name": "fq_member_scope"
         }
       ],
       "constraints": [
@@ -1514,6 +1526,10 @@
       ],
       "policies": [
         {
+          "cmd": "*",
+          "name": "fq_member_scope"
+        },
+        {
           "cmd": "r",
           "name": "fq_wl_read"
         },
@@ -1647,6 +1663,10 @@
       ],
       "policies": [
         {
+          "cmd": "*",
+          "name": "fq_member_scope"
+        },
+        {
           "cmd": "r",
           "name": "fq_mm_read"
         },
@@ -1700,6 +1720,58 @@
           "def": "FOREIGN KEY (updated_by) REFERENCES fq_profiles(id) ON DELETE SET NULL",
           "name": "fq_member_meals_updated_by_fkey",
           "type": "f"
+        }
+      ]
+    },
+    "fq_trainer_salaries": {
+      "rls": true,
+      "access": {
+        "anon": {
+          "privileges": [],
+          "updatableColumns": []
+        },
+        "authenticated": {
+          "privileges": [
+            "SELECT"
+          ],
+          "updatableColumns": []
+        }
+      },
+      "columns": [
+        {
+          "name": "profile_id",
+          "type": "uuid",
+          "notNull": true,
+          "hasDefault": false
+        },
+        {
+          "name": "salary_paise",
+          "type": "bigint",
+          "notNull": true,
+          "hasDefault": false
+        }
+      ],
+      "policies": [
+        {
+          "cmd": "r",
+          "name": "fq_salary_owner"
+        }
+      ],
+      "constraints": [
+        {
+          "def": "PRIMARY KEY (profile_id)",
+          "name": "fq_trainer_salaries_pkey",
+          "type": "p"
+        },
+        {
+          "def": "FOREIGN KEY (profile_id) REFERENCES fq_trainers(profile_id) ON DELETE CASCADE",
+          "name": "fq_trainer_salaries_profile_id_fkey",
+          "type": "f"
+        },
+        {
+          "def": null,
+          "name": "fq_trainer_salaries_salary_paise_check",
+          "type": "c"
         }
       ]
     },
@@ -1918,6 +1990,10 @@
       ],
       "policies": [
         {
+          "cmd": "*",
+          "name": "fq_member_scope"
+        },
+        {
           "cmd": "r",
           "name": "fq_wa_read"
         },
@@ -2010,6 +2086,14 @@
       "returns": "fq_role",
       "securityDefiner": true
     },
+    "fq_trainer_members()": {
+      "execute": {
+        "anon": false,
+        "authenticated": true
+      },
+      "returns": "TABLE(profile_id uuid, gym_id uuid, trainer_id uuid, diet_type text, goal text, start_weight numeric, current_weight numeric, target_weight numeric, height_cm integer, joined_on date, ideal_weight numeric)",
+      "securityDefiner": true
+    },
     "fq_weight_logs_sync()": {
       "execute": {
         "anon": false,
@@ -2018,7 +2102,23 @@
       "returns": "trigger",
       "securityDefiner": true
     },
+    "fq_can_access_member(p_id uuid)": {
+      "execute": {
+        "anon": false,
+        "authenticated": true
+      },
+      "returns": "boolean",
+      "securityDefiner": true
+    },
     "fq_mark_my_workout(p_id uuid, p_status text)": {
+      "execute": {
+        "anon": false,
+        "authenticated": true
+      },
+      "returns": "void",
+      "securityDefiner": true
+    },
+    "fq_trainer_save_body(p_id uuid, p_body jsonb)": {
       "execute": {
         "anon": false,
         "authenticated": true

@@ -6,7 +6,7 @@ import type { Person } from '@/data/types';
 import { clientStats, mean, pctTxt, type ClientStats } from '@/lib/perf';
 import { colors } from '@/theme/tokens';
 import { SelectField } from '@/ui/Field';
-import { Button, Pill, T } from '@/ui/primitives';
+import { Pill, T } from '@/ui/primitives';
 import { Chevron, DataTable, Kpis, WindowSwitch, type Col } from '@/ui/staff';
 import { Loaded, StaffPage } from './StaffPage';
 import { usePeople, usePerf, useStaff } from './StaffContext';
@@ -16,19 +16,19 @@ const GOAL = { lose: 'Lose weight', gain: 'Gain', fit: 'Stay fit' } as const;
 type Row = { m: Person; s: ClientStats };
 
 export default function ClientPerfScreen() {
-  const { isAdmin, me, filter, toggleFilter, win, setWin, ctrainer, setCtrainer } = useStaff();
+  const { isAdmin, win, setWin, ctrainer, setCtrainer } = useStaff();
   const router = useRouter();
   const people = usePeople(true), perf = usePerf(win);
   return (
     <Loaded title="Client performance" queries={[people, perf]}>
       {() => {
         const P = people.data!, D = perf.data!;
-        const tf = isAdmin ? ctrainer : (filter === 'all' ? '' : me.user.id);
+        const tf = isAdmin ? ctrainer : '';
         const list: Row[] = P.members.filter((m) => m.p.active && (!tf || m.trainer_id === tf)).map((m) => ({ m, s: clientStats(m, D) }))
           .sort((a, b) => a.s.st.k - b.s.st.k || (b.s.c.daysSince ?? 99) - (a.s.c.daysSince ?? 99));
         const n = (k: number) => list.filter((x) => x.s.st.k === k).length;
         const tOpts: (readonly [string, string])[] = [['', 'All trainers'], ...P.trainers.filter((x) => x.p.role === 'trainer').map((x) => [x.p.id, x.p.full_name] as const)];
-        const sub = (tf && isAdmin ? trainerName(P, tf) + '’s clients' : isAdmin || filter === 'all' ? 'All members' : 'Your clients') + ' · last ' + win + ' days';
+        const sub = (tf && isAdmin ? trainerName(P, tf) + '’s clients' : isAdmin ? 'All members' : 'Your clients') + ' · last ' + win + ' days';
         const cols: Col<Row>[] = [
           { head: 'Member', flex: 1.5, render: ({ m }) => <View><T weight={700}>{m.p.full_name}</T><T size={12.5} muted>{trainerName(P, m.trainer_id) + ' · ' + GOAL[m.goal]}</T></View> },
           { head: 'Status', label: 'Status', width: 146, render: ({ s }) => <Pill tone={s.st.cls || 'plain'}>{s.st.label}</Pill> },
@@ -44,7 +44,7 @@ export default function ClientPerfScreen() {
           <StaffPage title="Client performance" sub={sub}
             actions={(
               <>
-                {isAdmin ? <SelectField hideLabel label="Trainer" value={tf} options={tOpts} onChange={setCtrainer} style={{ minWidth: 150 }} /> : <Button label={filter === 'all' ? 'Show my clients' : 'Show all members'} onPress={toggleFilter} />}
+                {isAdmin ? <SelectField hideLabel label="Trainer" value={tf} options={tOpts} onChange={setCtrainer} style={{ minWidth: 150 }} /> : null}
                 <WindowSwitch days={win} onChange={setWin} />
               </>
             )}>

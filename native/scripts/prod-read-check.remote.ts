@@ -145,7 +145,7 @@ function sampleLogins() {
         expect(others.data).toHaveLength(1);
         expect((await sb.from('fq_payments').select('member_id')).data?.every((p) => p.member_id === me!.user.id) ?? true).toBe(true);
       } else {
-        const P = await loadPeople();
+        const P = await loadPeople(me!.profile.role === 'admin');
         count('members', P.members); count('trainers', P.trainers); count('fee plans', P.plans);
         const a = await loadActivity(); count('workouts (2 weeks)', a.wa); count('meal logs (2 weeks)', a.logs);
         count('workout library', await loadWorkouts()); await loadPerf(14);

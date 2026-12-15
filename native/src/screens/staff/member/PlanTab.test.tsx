@@ -41,7 +41,7 @@ describe('the day strip', () => {
   });
 
   test('opens on today, and on the day a "Plan" link names', async () => {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-07');
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-07');
     expect(screen.getByRole('button', { name: MON }).props.accessibilityState.selected).toBe(true);
     expect(screen.getByText('Monday, 7 Dec 2026')).toBeTruthy();
   });
@@ -57,7 +57,7 @@ describe('the day strip', () => {
 
 describe('planning a day (Rahul has no meals for the next 3 days)', () => {
   test('opens an empty day with all five meals and the workout fields', async () => {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-07');
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-07');
     for (const n of ['Breakfast', 'Mid-morning', 'Lunch', 'Evening snack', 'Dinner']) { expect(val(n)).toBe(''); expect(screen.getByLabelText(n + ' kcal')).toBeTruthy(); expect(screen.getByLabelText(n + ' protein')).toBeTruthy(); }
     expect(screen.getByText(/^Meals for Rahul/)).toBeTruthy(); expect(screen.getByText('(vegetarian)')).toBeTruthy();
     expect(val('Title')).toBe('Push');                                                   // the workout is already planned, the meals are not
@@ -67,7 +67,7 @@ describe('planning a day (Rahul has no meals for the next 3 days)', () => {
 
 describe('saving a day', () => {
   const plan = async () => {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-07');
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-07');
     await type('Breakfast', 'Oats 60 g, 2 eggs, banana'); await type('Breakfast kcal', '450'); await type('Breakfast protein', '25');
     await type('Lunch', 'Rice 1 cup, chicken 150 g, dal'); await type('Lunch kcal', '650');
     await type('Dinner', '3 chapati, paneer 100 g'); await type('Dinner kcal', '600');
@@ -122,7 +122,7 @@ describe('saving a day', () => {
   });
 
   test('copying a day with neither meals nor a workout is refused before the form opens', async () => {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-13');                            // a Sunday: rest day, no meals
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-13');                            // a Sunday: rest day, no meals
     await fireEvent.press(button('Copy to other days'));
     await toastShows('Save this day first, then copy it');
     expect(screen.queryByText(/^Copy .* to other days$/)).toBeNull();
@@ -131,7 +131,7 @@ describe('saving a day', () => {
 
 describe('changing a planned day', () => {
   async function planned() {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-07');
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-07');
     await type('Breakfast', 'Oats'); await type('Lunch', 'Rice and dal'); await type('Dinner', 'Chapati and paneer');
     await pick('From the library', /^Push$/);
     await fireEvent.press(button('Save Mon 7')); await toastShows('Saved. Rahul sees it now.');
@@ -156,7 +156,7 @@ describe('changing a planned day', () => {
   });
 
   test('on a day with meals but no workout, the workout box in the copy form is off and cannot be ticked', async () => {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-13');
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-13');
     await type('Breakfast', 'Oats'); await fireEvent.press(button('Save Sun 13')); await toastShows('Saved. Rahul sees it now.');
     await waitFor(() => expect(strip('Plan for Sun 13').getByText('1 meals')).toBeTruthy());
     await fireEvent.press(button('Copy to other days')); await screen.findByText('Copy Sunday 13 to other days');
@@ -174,14 +174,14 @@ describe('changing a planned day', () => {
 
 describe('Fill from template', () => {
   test('opens with the member’s own diet chosen', async () => {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-07');
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-07');
     await fireEvent.press(button('Fill from template'));
     await screen.findByText('Fill from a template');
     expect(screen.getByRole('combobox', { name: 'Template' }).props.accessibilityValue.text).toBe('Vegetarian');       // follows Rahul’s diet
   });
 
   test('filling one day puts the template’s meals on screen to edit, then save', async () => {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-07');
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-07');
     await fireEvent.press(button('Fill from template')); await screen.findByText('Fill from a template');
     expect(screen.getByText('Templates are starting points. Change anything after filling.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Fill' }));
@@ -193,7 +193,7 @@ describe('Fill from template', () => {
   });
 
   test('"Save 7 days straight away" fills the week and leaves days that already have meals alone', async () => {
-    await show('trainer', RAHUL, 'Rahul Nair', '2026-12-07');
+    await show('owner', RAHUL, 'Rahul Nair', '2026-12-07');
     await type('Breakfast', 'My own breakfast'); await fireEvent.press(button('Save Mon 7')); await toastShows('Saved. Rahul sees it now.');
     await waitFor(() => expect(strip(MON).getByText('1 meals')).toBeTruthy());
     await fireEvent.press(button('Fill from template')); await screen.findByText('Fill from a template');
