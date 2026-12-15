@@ -148,7 +148,7 @@ describe('Members', () => {
     for (const h of ['Member', 'Last came', '14 days', 'Weight now / ideal / target']) expect(screen.getByText(h)).toBeTruthy();
     expect(screen.queryByText('Membership')).toBeNull();           // fees are the owner’s column
     for (const n of ['Sameer Khan', 'Arjun Mehta', 'Divya Krishnan']) expect(screen.getByText(n)).toBeTruthy();
-    expect(screen.getAllByText(/ · Priya Raman · /)).toHaveLength(3);
+    expect(screen.getAllByText(/· Priya Raman · /)).toHaveLength(3);
   });
 
   test('"Show all members" lists the whole gym', async () => {

@@ -192,7 +192,7 @@ describe('Body and goal', () => {
     await open();
     await pick('Goal', /Stay fit/); await pick('Diet', /Vegetarian/);
     await fireEvent.press(screen.getByRole('button', { name: 'Save' })); await toastShows('Saved');
-    await waitFor(() => expect(screen.getByText('9000000101 · Vegetarian · Stay fit · trainer Priya Raman')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('· Vegetarian · Stay fit · trainer Priya Raman')).toBeTruthy());
   });
 });
 

@@ -19,6 +19,7 @@ import { WeighSheet } from '@/sheets/WeighSheet';
 import { colors } from '@/theme/tokens';
 import { Icon } from '@/ui/Icon';
 import { Button, Pill, T } from '@/ui/primitives';
+import { PhoneNumber, WhatsAppButton } from '@/ui/PhoneActions';
 import { useToast } from '@/ui/Toast';
 import { DeletionNotice } from '../DeletionRequest';
 import { Loaded, StaffPage } from '../StaffPage';
@@ -56,7 +57,8 @@ export default function MemberPage({ id, day }: { id: string; day?: string }) {
         }
         const sub = (
           <>
-            <T muted>{m.p.phone + ' · ' + (m.diet_type === 'veg' ? 'Vegetarian' : 'Non-veg') + ' · ' + GOAL[m.goal] + ' · trainer ' + trainerName(P, m.trainer_id) + (m.p.active ? '' : ' · ')}</T>
+            <PhoneNumber phone={m.p.phone} /><WhatsAppButton phone={m.p.phone} size={28} style={{ marginLeft: 8 }} />
+            <T muted>{' · ' + (m.diet_type === 'veg' ? 'Vegetarian' : 'Non-veg') + ' · ' + GOAL[m.goal] + ' · trainer ' + trainerName(P, m.trainer_id) + (m.p.active ? '' : ' · ')}</T>
             {m.p.active ? null : <T muted weight={700}>login off</T>}
             <T muted>{' · '}</T><Pill tone={s.cls}>{s.label}</Pill>
           </>
