@@ -151,6 +151,12 @@ describe('Members', () => {
     expect(screen.getAllByText(/· Priya Raman · /)).toHaveLength(3);
   });
 
+  test('FIT-132: each member has a call link and a WhatsApp icon', async () => {
+    await mountStaff('trainer', <MembersScreen />, '3 members assigned to you');
+    expect(screen.getAllByRole('link', { name: /^Call \+91/ })).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: 'WhatsApp' })).toHaveLength(3);
+  });
+
   test('"Show all members" lists the whole gym', async () => {
     await mountStaff('trainer', <MembersScreen />, '3 members assigned to you');
     await fireEvent.press(screen.getByRole('button', { name: 'Show all members' }));
