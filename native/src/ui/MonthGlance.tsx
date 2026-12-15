@@ -16,12 +16,16 @@ function Tile({ big, label, note }: { big: string; label: string; note?: string 
   );
 }
 
-export function MonthGlance({ g, title }: { g: Glance | null; title: string }) {
-  if (!g) return <Card><T weight={700}>{title}</T><T muted small style={{ marginTop: 6 }}>This month has not started yet.</T></Card>;
+// `fill` makes the card as tall as the space it is given, so it can sit level with the calendar beside it
+// `g` is undefined while the month is still loading, and null for a month that has not started
+export function MonthGlance({ g, title, fill, failed }: { g: Glance | null | undefined; title: string; fill?: boolean; failed?: boolean }) {
+  const box = fill ? s.grow : undefined;
+  if (g === undefined) return <Card style={box}><T weight={700}>{title}</T><T muted small style={{ marginTop: 6 }}>{failed ? 'Can’t load this month right now.' : 'Loading…'}</T></Card>;
+  if (!g) return <Card style={box}><T weight={700}>{title}</T><T muted small style={{ marginTop: 6 }}>This month has not started yet.</T></Card>;
   const pct = g.mealsPlanned ? Math.round((g.mealsHad / g.mealsPlanned) * 100) + '%' : '—';
   const top = g.skipped[0]?.count ?? 0;
   return (
-    <Card>
+    <Card style={box}>
       <T weight={700}>{title}</T>
       <View style={s.tiles}>
         <Tile big={g.workoutsPlanned ? g.workoutsDone + '/' + g.workoutsPlanned : '—'} label="Workouts done" />
@@ -42,6 +46,7 @@ export function MonthGlance({ g, title }: { g: Glance | null; title: string }) {
 }
 
 const s = StyleSheet.create({
+  grow: { flex: 1 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
   tile: { flexGrow: 1, flexBasis: 120, backgroundColor: colors.surface, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 },
   num: { fontVariant: ['tabular-nums'] },

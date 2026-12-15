@@ -82,7 +82,7 @@ describe('Progress tab calendar', () => {
   test('the month at a glance and the meals skipped most are shown with it', async () => {
     await show('trainer'); await tab('Progress');
     await screen.findByText('December 2026 at a glance');
-    for (const t of ['Workouts done', 'Meals had', 'Best streak', 'Days missed', 'Meals skipped most']) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    for (const t of ['Workouts done', 'Meals had', 'Best streak', 'Days missed', 'Meals skipped most']) expect((await screen.findAllByText(t)).length).toBeGreaterThan(0);   // they appear once the month has loaded
   });
 });
 
