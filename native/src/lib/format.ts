@@ -24,6 +24,9 @@ export function numberProblem(text: string | number, min = -Infinity, max = Infi
   return Math.abs(v / step - Math.round(v / step)) > 1e-6 ? 'step' : null;
 }
 export const kg = (v: unknown): string => (v == null ? '—' : Number(v).toFixed(1) + ' kg');
+// FIT-132: one way to show an Indian mobile number, "+91 90000 00001", wherever it is stored with or without the country code or spaces
+export const phoneDisplay = (p: unknown): string => { const d = phone10(p); return d.length === 10 ? '+91 ' + d.slice(0, 5) + ' ' + d.slice(5) : String(p ?? ''); };
+export const telLink = (p: unknown): string => 'tel:+91' + phone10(p);
 export const waLink = (phone: unknown, text: string): string => 'https://wa.me/91' + phone10(phone) + '?text=' + encodeURIComponent(text);
 // the shared trial logins keep their password and number. NOTE: this pattern stops at 9000000099, so the trial member logins
 // (9000000101 and up) are not covered. That is the current behavior of the web app, kept on purpose; see the todo test.

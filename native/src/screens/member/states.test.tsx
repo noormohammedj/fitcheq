@@ -2,7 +2,7 @@
 // The tabs are given hand-made data instead of loading it, so each test can change one thing and see what the screen does.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, Linking, StyleSheet } from 'react-native';
 import type { ReactNode } from 'react';
 import { loadMe } from '@/auth/auth';
 import { addDays, key, today } from '@/lib/dates';
@@ -331,7 +331,15 @@ describe('Gym', () => {
   test('a gym with no hours at all, and a phone but no address', async () => {
     show({ ...empty, ...gym({ name: 'Tiny Gym', hours: null, schedule: null, address: null, phone: '04512345678' }) });
     await mount(<GymScreen />, 'Tiny Gym');
-    expect(screen.getByText('04512345678')).toBeTruthy(); expect(screen.queryByText('Address')).toBeNull();
+    expect(screen.getByText('+91 45123 45678')).toBeTruthy(); expect(screen.queryByText('Address')).toBeNull();
+  });
+  test('FIT-132: tapping the gym phone dials it', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    show({ ...empty, ...gym({ name: 'Tiny Gym', schedule: null, address: null, phone: '9000000001' }) });
+    await mount(<GymScreen />, 'Tiny Gym');
+    await fireEvent.press(screen.getByRole('link', { name: 'Call +91 90000 00001' }));
+    expect(open).toHaveBeenCalledWith('tel:+919000000001'); expect(screen.queryByRole('button', { name: 'WhatsApp' })).toBeNull();
+    open.mockRestore();
   });
   test('an address but no phone', async () => {
     show({ ...empty, ...gym({ name: 'Tiny Gym', schedule: null, address: '12 Main Road', phone: null }) });

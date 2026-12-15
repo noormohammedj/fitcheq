@@ -1,15 +1,36 @@
 // The gym's own information as the member app shows it on the Gym tab, shared with the trainer's Gym tab: opening hours, address and
 // phone rows, events, messages and facilities. Nothing here is about one person (membership, plan, fees or "my trainer").
-import { Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import type { Facility, GymEvent, Notice } from '@/data/types';
+import { phoneDisplay, telLink, waLink } from '@/lib/format';
 import { WDL, dayIdx, fmt, key, MO, parse, today } from '@/lib/dates';
 import { dayHours, type Schedule } from '@/lib/hours';
 import { colors, fw } from '@/theme/tokens';
 import { Group, Pill, Row, Section, T } from '@/ui/primitives';
+import { Icon } from '@/ui/Icon';
 
 // a label on the left and a value on the right, in a grouped list
 export function InfoRow({ label, value, first }: { label: string; value: string; first?: boolean }) {
   return <Row first={first}><T muted style={{ flex: 1 }}>{label}</T><T muted style={{ fontSize: 14, textAlign: 'right', flexShrink: 1 }} selectable>{value}</T></Row>;
+}
+
+// FIT-132: a phone number that calls when tapped, with an optional WhatsApp button (the trainer's number has one, the gym's does not)
+export function PhoneRow({ phone, first, whatsapp }: { phone: string; first?: boolean; whatsapp?: boolean }) {
+  const open = (url: string) => { Linking.openURL(url).catch(() => {}); };
+  return (
+    <Row first={first}>
+      <T muted style={{ flex: 1 }}>Phone</T>
+      {whatsapp ? (
+        <Pressable accessibilityRole="link" accessibilityLabel="WhatsApp" onPress={() => open(waLink(phone, ''))}
+          style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, marginRight: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.okSoft, opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="wa" size={20} color={colors.ok} />
+        </Pressable>
+      ) : null}
+      <Pressable accessibilityRole="link" accessibilityLabel={'Call ' + phoneDisplay(phone)} onPress={() => open(telLink(phone))}>
+        <T color={colors.ok} style={{ fontSize: 14, textDecorationLine: 'underline' }}>{phoneDisplay(phone)}</T>
+      </Pressable>
+    </Row>
+  );
 }
 
 export function HoursSection({ sc }: { sc: Schedule }) {
