@@ -103,7 +103,7 @@ describe('member saves', () => {
 });
 
 describe('trainer saves', () => {
-  const read = async (memberId: string) => (await loadMemberDetail(await loadPeople(), memberId, false))!;
+  const read = async (memberId: string) => (await loadMemberDetail(await loadPeople(false), memberId, false))!;
   test('a day’s plan, marks, copy to another day, and clearing it', async () => {
     const m = await as('member'), t = await as('trainer');
     const who = { gymId: t.gym, memberId: m.uid, by: t.uid }, a = day(8), b = day(9);

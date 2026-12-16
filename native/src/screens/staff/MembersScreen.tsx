@@ -19,7 +19,7 @@ import { useActivity, usePeople, useStaff } from './StaffContext';
 import { staffPath } from '@/lib/paths';
 
 export default function MembersScreen() {
-  const { isAdmin, filter, toggleFilter, myList } = useStaff();
+  const { isAdmin } = useStaff();
   const router = useRouter();
   const people = usePeople(true), activity = useActivity(true);
   const [search, setSearch] = useState(''), [adding, setAdding] = useState(false);
@@ -28,7 +28,7 @@ export default function MembersScreen() {
     <Loaded title="Members" queries={[people, activity]}>
       {() => {
         const P = people.data!, A = activity.data!;
-        const list = myList(P), v = search.toLowerCase();
+        const list = P.members, v = search.toLowerCase();
         const shown = list.filter((m) => (m.p.full_name + ' ' + m.p.phone).toLowerCase().includes(v));
         const cols: Col<Person>[] = [
           { head: 'Member', flex: 2.2, render: (m) => (
@@ -48,8 +48,8 @@ export default function MembersScreen() {
           { head: '', width: 44, right: true, render: () => <Chevron /> },
         ];
         return (
-          <StaffPage title="Members" sub={list.length + ' members' + (!isAdmin ? (filter === 'all' ? ' in the gym' : ' assigned to you') : '')}
-            actions={isAdmin ? <Button kind="dark" icon="plus" label="Add member" onPress={() => setAdding(true)} /> : <Button label={filter === 'all' ? 'Show my clients' : 'Show all members'} onPress={toggleFilter} />}>
+          <StaffPage title="Members" sub={list.length + ' members' + (!isAdmin ? ' assigned to you' : '')}
+            actions={isAdmin ? <Button kind="dark" icon="plus" label="Add member" onPress={() => setAdding(true)} /> : null}>
             <Field label="Search members" hideLabel value={search} onChangeText={setSearch} placeholder="Search by name or phone" style={{ marginBottom: 12, maxWidth: 360 }} />
             {/* a search that hides everyone leaves the headings, as in the web app */}
             <DataTable cols={cols} rows={shown} rowKey={(m) => m.profile_id} off={(m) => !m.p.active} hot={(m) => !!P.requests[m.profile_id]} onRow={(m) => router.navigate(staffPath('members/' + m.profile_id) as never)} empty={list.length ? undefined : 'No members yet.'} />

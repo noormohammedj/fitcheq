@@ -91,6 +91,13 @@ export function createMockClient(role: PreviewRole, opts: { requests?: boolean }
   const clone = (x) => JSON.parse(JSON.stringify(x));
   function visible(table, rows) {
     if (table === 'fq_deletion_requests' && role !== 'owner') return rows.filter((r) => r.profile_id === me.id);   // the person sees their own request; the owner sees all
+    if (role === 'trainer') {
+      const assigned = (id) => db.fq_members.some((m) => m.profile_id === id && m.trainer_id === me.id);
+      if (table === 'fq_profiles') return rows.filter((r) => r.role !== 'member' || assigned(r.id));
+      if (table === 'fq_notices') return rows.filter((r) => r.kind !== 'payment' && (!r.member_id || assigned(r.member_id)));
+      if (['fq_workout_assignments', 'fq_member_meals', 'fq_diet_logs', 'fq_weight_logs'].includes(table)) return rows.filter((r) => assigned(r.member_id));
+    }
+    if (role === 'trainer' && ['fq_members', 'fq_fee_plans', 'fq_payments'].includes(table)) return [];
     if (role !== 'member') return rows;
     if (table === 'fq_members') return rows.filter((r) => r.profile_id === me.id);
     if (table === 'fq_profiles') return rows.filter((r) => r.role !== 'member' || r.id === me.id);
@@ -156,6 +163,16 @@ export function createMockClient(role: PreviewRole, opts: { requests?: boolean }
   const client = {
     from: (t) => new Q(t),
     rpc: async (name, a) => {
+      if (name === 'fq_trainer_members') {
+        const data = role === 'trainer' ? db.fq_members.filter((m) => m.trainer_id === me.id).map(({ fee_paise, fee_plan_id, paid_until, plan_name, ...m }) => m) : [];
+        return { data, error: null };
+      }
+      if (name === 'fq_trainer_save_body') {
+        const m = db.fq_members.find((x) => role === 'trainer' && x.profile_id === a.p_id && x.trainer_id === me.id);
+        if (!m) return { error: { message: 'Member unavailable' } };
+        for (const field of ['height_cm', 'goal', 'start_weight', 'target_weight', 'ideal_weight', 'diet_type']) m[field] = a.p_body[field];
+        return { data: null, error: null };
+      }
       if (name === 'fq_mark_my_workout') { const w = db.fq_workout_assignments.find((x) => x.id === a.p_id && x.member_id === me.id); if (!w) return { error: { message: 'Workout not found' } }; w.status = a.p_status; return { data: null, error: null }; }
       if (name === 'fq_update_my_goal') { const m3 = db.fq_members.find((x) => x.profile_id === me.id); Object.assign(m3, { diet_type: a.p_diet_type, target_weight: a.p_target_weight ?? m3.target_weight, goal: a.p_goal || m3.goal, height_cm: a.p_height_cm ?? m3.height_cm }); return { data: null, error: null }; }
       return { error: { message: 'Unknown' } };

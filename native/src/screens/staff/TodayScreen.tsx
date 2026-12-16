@@ -39,7 +39,7 @@ function Attendance({ list, people, activity, isAdmin, onOpen, onRemind }: { lis
 }
 
 export default function TodayScreen() {
-  const { me, isAdmin, filter, toggleFilter, myList } = useStaff();
+  const { me, isAdmin } = useStaff();
   const router = useRouter();
   const wide = useWindowDimensions().width > breakpoints.stack;
   const people = usePeople(true), activity = useActivity(true), perf = usePerf(14), live = useLive([people, activity, perf]);
@@ -51,11 +51,11 @@ export default function TodayScreen() {
       {() => {
         const P = people.data!, A = activity.data!, D = perf.data!;
         const mine = trainerStats(me.user.id, P.members, D);
-        const list = myList(P).filter((m) => m.p.active), t = today();
+        const list = P.members.filter((m) => m.p.active), t = today();
         const gaps = list.map((m) => ({ m, days: [1, 2, 3].map((i) => key(addDays(t, i))).filter((d) => !D.meals.some((x) => x.member_id === m.profile_id && x.on_date === d)) })).filter((g) => g.days.length);
         return (
-          <StaffPage title="Today" sub={fmt(t, true) + ' · ' + (isAdmin || filter === 'all' ? 'all members' : 'your ' + list.length + ' clients')}
-            actions={<><LiveBar live={live} /><Button label={filter === 'all' ? 'Show my clients' : 'Show all members'} onPress={toggleFilter} /></>}>
+          <StaffPage title="Today" sub={fmt(t, true) + ' · ' + (isAdmin ? 'all members' : 'your ' + list.length + ' clients')}
+            actions={<LiveBar live={live} />}>
             <Kpis items={clientTiles(list, A, mine.planCov)} />
             {isAdmin ? null : (
               <Panel pad style={{ marginBottom: 16 }}>

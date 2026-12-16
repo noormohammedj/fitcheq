@@ -20,7 +20,7 @@ import { Loaded, StaffPage } from './StaffPage';
 import { useActivity, useGymView, usePeople, usePerf, useStaff } from './StaffContext';
 
 export default function GymTabScreen() {
-  const { me, isAdmin, myList } = useStaff();
+  const { me, isAdmin } = useStaff();
   const router = useRouter(), { signOut } = useSession(), pw = useChangePassword();
   const people = usePeople(true), activity = useActivity(true), perf = usePerf(14), gym = useGymView();
   if (isAdmin) return <Redirect href={homeFor(true) as never} />;
@@ -30,7 +30,7 @@ export default function GymTabScreen() {
     <Loaded title="Gym" queries={[people, activity, perf, gym]}>
       {() => {
         const P = people.data!, A = activity.data!, D = perf.data!, V = gym.data!;
-        const list = myList(P).filter((m) => m.p.active), mine = trainerStats(me.user.id, P.members, D);
+        const list = P.members.filter((m) => m.p.active), mine = trainerStats(me.user.id, P.members, D);
         return (
           <StaffPage title={g.name} sub={st ? <T color={st.open ? colors.ok : colors.muted}>{st.text}</T> : undefined}>
             <Cols pullLeft={!!sc} left={<>

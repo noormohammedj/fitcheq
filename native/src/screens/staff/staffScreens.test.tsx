@@ -15,7 +15,6 @@ beforeEach(() => { jest.useFakeTimers(FAKE); mockNavigate.mockClear(); openURL.m
 afterEach(() => { jest.useRealTimers(); setClient(null); });
 afterAll(() => resize(1280));
 
-const panelOf = (title: string) => screen.getByRole('header', { name: title }).parent!.parent!;
 const text = (el: unknown) => JSON.stringify((el as { toJSON?: () => unknown }).toJSON?.() ?? el);
 
 describe('Today (trainer)', () => {
@@ -53,17 +52,11 @@ describe('Today (trainer)', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/staff/client-performance');
   });
 
-  test('"Show all members" adds everyone, and Plans missing then lists Rahul, who has no meals for the next 3 days', async () => {
+  test('attendance and plan gaps show assigned clients only', async () => {
     await mountStaff('trainer', <TodayScreen />, 'Recent workouts');
     expect(screen.getByText('Every client has meals for the next 3 days.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show all members' }));
-    await waitFor(() => expect(screen.getAllByText('Rahul', { exact: false }).length).toBeGreaterThan(0));
-    expect(screen.getByText('6 Dec 2026 · all members')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Show my clients' })).toBeTruthy();
-    expect(text(panelOf('Plans missing'))).toContain('Rahul');
-    expect(screen.getByText(/^No meals for /)).toBeTruthy();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Plan' })[0]);
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/staff\/members\/.+\?day=\d{4}-\d{2}-\d{2}$/));
+    expect(screen.queryByText('Rahul Nair')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show all members' })).toBeNull();
   });
 
   test('tapping a client’s name opens their page', async () => {
@@ -157,11 +150,10 @@ describe('Members', () => {
     expect(screen.getAllByRole('link', { name: 'WhatsApp' })).toHaveLength(3);
   });
 
-  test('"Show all members" lists the whole gym', async () => {
+  test('trainer cannot list unassigned members', async () => {
     await mountStaff('trainer', <MembersScreen />, '3 members assigned to you');
-    await fireEvent.press(screen.getByRole('button', { name: 'Show all members' }));
-    await screen.findByText('5 members in the gym');
-    expect(screen.getByText('Rahul', { exact: false })).toBeTruthy();
+    expect(screen.queryByText('Rahul Nair')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show all members' })).toBeNull();
   });
 
   test('search narrows by name or phone, and an empty result keeps the headings', async () => {

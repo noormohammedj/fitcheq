@@ -7,18 +7,34 @@ import { q } from '@/auth/auth';
 import type { PerfData, PerfLog, PerfMeal, PerfNext, PerfNote, PerfWeight, PerfWorkout } from '@/lib/perf';
 import type { Activity, ActivityLog, ActivityNote, ActivityWorkout, DeletionRequest, Facility, FeePlan, GymEvent, MemberRow, Notice, People, Profile, TrainerRow, WorkoutTemplate } from './types';
 
-export async function loadPeople(): Promise<People> {
+type TrainerMember = Omit<MemberRow, 'fee_paise' | 'fee_plan_id' | 'paid_until' | 'plan_name'>;
+const trainerMemberFields = 'profile_id, gym_id, trainer_id, diet_type, goal, start_weight, current_weight, target_weight, height_cm, joined_on, ideal_weight';
+
+async function loadTrainerMembers(trainerId?: string): Promise<MemberRow[]> {
+  const sb = getClient();
+  const rows = await q<TrainerMember[]>(sb.rpc('fq_trainer_members')).catch((error: unknown) => {
+    // Older databases still serve this roster through the member table.
+    if (trainerId && error && typeof error === 'object' && 'code' in error && error.code === 'PGRST202') {
+      return q<TrainerMember[]>(sb.from('fq_members').select(trainerMemberFields).eq('trainer_id', trainerId));
+    }
+    throw error;
+  });
+  return rows.filter((m) => !trainerId || m.trainer_id === trainerId).map((m) => ({ ...m, fee_paise: null, fee_plan_id: null, paid_until: null, plan_name: null }));
+}
+
+export async function loadPeople(isAdmin = true, trainerId?: string): Promise<People> {
   const sb = getClient();
   const [profiles, members, trainers, plans, requests] = await Promise.all([
     q<Profile[]>(sb.from('fq_profiles').select('*').order('full_name')),
-    q<MemberRow[]>(sb.from('fq_members').select('*')),
+    isAdmin ? q<MemberRow[]>(sb.from('fq_members').select('*')) : loadTrainerMembers(trainerId),
     q<TrainerRow[]>(sb.from('fq_trainers').select('*')),
-    q<FeePlan[]>(sb.from('fq_fee_plans').select('*').order('months')),
+    isAdmin ? q<FeePlan[]>(sb.from('fq_fee_plans').select('*').order('months')) : Promise.resolve([]),
     q<DeletionRequest[]>(sb.from('fq_deletion_requests').select('*').eq('status', 'pending')),   // only the owner gets rows
   ]);
-  const byId = Object.fromEntries(profiles.map((p) => [p.id, p]));
+  const scopedProfiles = !isAdmin && trainerId ? profiles.filter((p) => p.role !== 'member' || members.some((m) => m.profile_id === p.id)) : profiles;
+  const byId = Object.fromEntries(scopedProfiles.map((p) => [p.id, p]));
   return {
-    profiles, byId, plans, requests: Object.fromEntries(requests.map((r) => [r.profile_id, r])),
+    profiles: scopedProfiles, byId, plans, requests: Object.fromEntries(requests.map((r) => [r.profile_id, r])),
     members: members.map((m) => ({ ...m, p: byId[m.profile_id] })).filter((m) => m.p).sort((a, b) => a.p.full_name.localeCompare(b.p.full_name)),
     trainers: profiles.filter((p) => p.role !== 'member').map((p) => ({ p, t: trainers.find((t) => t.profile_id === p.id) || {} })),
   };
@@ -29,7 +45,7 @@ export async function loadPeople(): Promise<People> {
 export async function loadGymView(): Promise<{ events: GymEvent[]; notices: Notice[]; fac: Facility[] }> {
   const sb = getClient();
   const [notices, events, fac] = await Promise.all([
-    q<Notice[]>(sb.from('fq_notices').select('*').order('created_at', { ascending: false }).limit(20)),
+    q<Notice[]>(sb.from('fq_notices').select('*').in('kind', ['general', 'event', 'attendance']).order('created_at', { ascending: false }).limit(20)),
     q<GymEvent[]>(sb.from('fq_events').select('*').gte('starts_on', key(today())).order('starts_on').limit(10)),
     q<Facility[]>(sb.from('fq_facilities').select('*').order('category')),
   ]);
